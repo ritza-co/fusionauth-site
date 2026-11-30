@@ -4,13 +4,6 @@ import { config } from './config.js';
 const jwksUri = config.authServerUrl + '/.well-known/jwks.json';
 const jwksClient = createRemoteJWKSet(new URL(jwksUri));
 
-// Every helper lives on this one object so callers write common.parseJWT
-// and the module keeps a single export. Method shorthand makes each helper
-// a real named function (hoisted, with a useful name in stack traces)
-// instead of an anonymous arrow assigned to a property, matching the
-// function-declaration style used in public/todos.js. The old
-// common.getTodo (singular) is gone: `return` inside forEach never
-// propagated, so it always resolved to null, and nothing called it.
 export const common = {
   todos: [],
 
