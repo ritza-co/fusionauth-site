@@ -1,3 +1,4 @@
+// :snippet-start: buildAttemptRefresh
 function buildAttemptRefresh(after) {
   return async (error) => {
     console.log("trying to refresh");
@@ -15,7 +16,9 @@ function buildAttemptRefresh(after) {
     }
   };
 }
+// :snippet-end:
 
+// :snippet-start: fetchTodos
 async function loadTodos() {
   const response = await fetch('/api/todos');
   if (!response.ok) throw new Error('unauthorized: ' + response.status);
@@ -28,12 +31,14 @@ async function getTodos() {
   try { await loadTodos(); }
   catch (error) { console.log(error); }
 }
+// :snippet-end:
 
 (async function() {
   try { await loadTodos(); }
   catch (error) { await buildAttemptRefresh(getTodos)(error); }
 })();
 
+// :snippet-start: buildUI
 function buildUI(data) {
   const todos = data;
   const id_token = Cookies.get('id_token');
@@ -57,6 +62,7 @@ function buildUI(data) {
   html = html + `</table>`;
   document.getElementById('content').innerHTML = html;
 }
+// :snippet-end:
 
 async function saveTodo(action, id) {
   const response = await fetch('/api/todos/'+action+'/'+id, { method: 'POST' });
@@ -65,6 +71,7 @@ async function saveTodo(action, id) {
   console.log(todos);
 }
 
+// :snippet-start: buildClickHandler
 function buildClickHandler() {
   document.addEventListener('click', async function (event) {
     // If the clicked element doesn't have the right selector, bail
@@ -83,3 +90,4 @@ function buildClickHandler() {
     }
   }, false);
 }
+// :snippet-end:

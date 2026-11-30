@@ -16,9 +16,11 @@ const redirectURI = encodeURI('http://localhost:3000/oauth-callback');
 const scopes = encodeURIComponent('openid email profile offline_access');
 
 // Crypto variables
+// :snippet-start: cryptoVariables
 const password = 'setec-astronomy';
 const key = crypto.scryptSync(password, 'salt', 24);
 const iv = crypto.randomBytes(16);
+// :snippet-end:
 
 router.get('/', (req, res, next) => {
   res.sendFile(path.join(__dirname, '..', 'public', 'index.html'));
@@ -30,6 +32,7 @@ router.get('/logout', (req, res, next) => {
   res.redirect(`${config.authServerUrl}/oauth2/logout?client_id=${config.clientId}`);   // end FusionAuth session
 });
 
+// :snippet-start: refreshRoute
 router.post('/refresh', async (req, res, next) => {
   const refreshToken = req.cookies.refresh_token;
   if (!refreshToken) return res.sendStatus(403);
@@ -47,6 +50,7 @@ router.post('/refresh', async (req, res, next) => {
     return res.sendStatus(403);
   }
 });
+// :snippet-end:
 
 router.get('/tokencheck', async (req, res, next) => {
   const accessToken = req.cookies.access_token;
@@ -72,6 +76,7 @@ router.get('/login', (req, res, next) => {
 });
 // :snippet-end:
 
+// :snippet-start: oauthCallback
 router.get('/oauth-callback', async (req, res, next) => {
   // Verify the state
   const reqState = req.query.state;
@@ -117,6 +122,7 @@ router.get('/oauth-callback', async (req, res, next) => {
     console.error(JSON.stringify(err));
   }
 });
+// :snippet-end:
 
 // Helper method for Base 64 encoding that is URL safe
 function base64URLEncode(str) {
@@ -132,23 +138,16 @@ function sha256(buffer) {
     .digest();
 }
 
+// :snippet-start: encryptFunction
 function encrypt(value) {
   const cipher = crypto.createCipheriv('aes-192-cbc', key, iv);
   let encrypted = cipher.update(value, 'utf8', 'hex');
   encrypted += cipher.final('hex');
   return encrypted + ':' + iv.toString('hex');
 }
+// :snippet-end:
 
-function decrypt(value) {
-  const parts = value.split(':');
-  const cipherText = parts[0];
-  const iv = Buffer.from(parts[1], 'hex');
-  const decipher = crypto.createDecipheriv('aes-192-cbc', key, iv);
-  let decrypted = decipher.update(cipherText, 'hex', 'utf8');
-  decrypted += decipher.final('utf8');
-  return decrypted;
-}
-
+// :snippet-start: generateStateFunctions
 function generateAndSaveState(req, res) {
   const state = base64URLEncode(crypto.randomBytes(64));
   res.cookie('oauth_state', encrypt(state), { httpOnly: true }); // use 'secure: true' when running over https
@@ -159,6 +158,24 @@ function generateAndSaveCodeChallenge(req, res) {
   const codeVerifier = base64URLEncode(crypto.randomBytes(64));
   res.cookie('oauth_code_verifier', encrypt(codeVerifier), { httpOnly: true }); // use 'secure: true' when running over https
   return base64URLEncode(sha256(codeVerifier));
+}
+
+function generateAndSaveNonce(req, res) {
+  const nonce = base64URLEncode(crypto.randomBytes(64));
+  res.cookie('oauth_nonce', encrypt(nonce), { httpOnly: true }); // use 'secure: true' when running over https
+  return nonce;
+}
+// :snippet-end:
+
+// :snippet-start: restoreFunctions
+function decrypt(value) {
+  const parts = value.split(':');
+  const cipherText = parts[0];
+  const iv = Buffer.from(parts[1], 'hex');
+  const decipher = crypto.createDecipheriv('aes-192-cbc', key, iv);
+  let decrypted = decipher.update(cipherText, 'hex', 'utf8');
+  decrypted += decipher.final('utf8');
+  return decrypted;
 }
 
 function restoreState(req, res) {
@@ -178,13 +195,9 @@ function restoreNonce(req, res) {
   res.clearCookie('oauth_nonce');
   return value;
 }
+// :snippet-end:
 
-function generateAndSaveNonce(req, res) {
-  const nonce = base64URLEncode(crypto.randomBytes(64));
-  res.cookie('oauth_nonce', encrypt(nonce), { httpOnly: true }); // use 'secure: true' when running over https
-  return nonce;
-}
-
+// :snippet-start: handleTokens
 function handleTokens(accessToken, idToken, refreshToken, res) {
   // Write the tokens as cookies
   res.cookie('access_token', accessToken, { httpOnly: true }); // use 'secure: true' when running over https
@@ -206,6 +219,7 @@ function handleTokens(accessToken, idToken, refreshToken, res) {
   // Redirect to the To-do list
   res.redirect(302, '/todos');
 }
+// :snippet-end:
 
 function removeTokens(res) {
   // remove the token cookies

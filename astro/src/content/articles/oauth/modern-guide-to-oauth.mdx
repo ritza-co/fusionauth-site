@@ -125,6 +125,8 @@ router.get('/login', (req, res, next) => {
 });
 ```
 
+<ExtractedCode src="example-modern-guide-to-oauth/index.snippet.loginRoute.mjs" lang="javascript" />
+
 You'll notice that we have specified the `client_id`, which was likely provided to us by the OAuth server, the `redirect_uri`, which is part of our application, and a `scope` with the values `profile`, `offline_access`, and `openid` (space separated). These are all usually hardcoded values since they rarely change. The other values change each time we make a request and are generated in the controller.
 
 The `scope` parameter is used by the OAuth server to determine what authorization the application requests. There are a couple of standard values that are defined as part of OpenID Connect. These include `profile`, `offline_access` and `openid`. The OAuth specification does not define any standard scopes, but most OAuth servers support different values. Consult your OAuth server documentation to determine the scopes you'll need to provide.
@@ -256,6 +258,12 @@ function generateAndSaveNonce(req, res) {
 // ...
 ```
 
+<ExtractedCode src="example-modern-guide-to-oauth/index.snippet.cryptoVariables.mjs" lang="javascript" />
+
+<ExtractedCode src="example-modern-guide-to-oauth/index.snippet.encryptFunction.mjs" lang="javascript" />
+
+<ExtractedCode src="example-modern-guide-to-oauth/index.snippet.generateStateFunctions.mjs" lang="javascript" />
+
 Encryption is generally not needed, especially for the `state` and `nonce` parameters since those are sent as plaintext on the redirect anyways, but if you need ultimate security and want to use cookies, this is the best way to secure these values.
 
 #### Logging In
@@ -377,6 +385,8 @@ function restoreNonce(req) {
 module.exports = app;
 ```
 
+<ExtractedCode src="example-modern-guide-to-oauth/index.snippet.oauthCallback.mjs" lang="javascript" />
+
 `common.parseJWT` abstracts the JWT parsing and verification. It expects public keys to be published in JWKS format at a well known location, and verifies the audience, issuer and expiration, as well as the signature. This code can be used for access tokens, which do not have a `nonce`, and Id tokens, which do.
 
 ```javascript
@@ -423,6 +433,8 @@ common.parseJWT = async (unverifiedToken, nonce) => {
 
 module.exports = common;
 ```
+
+<ExtractedCode src="example-modern-guide-to-oauth/common.snippet.parseJWT.mjs" lang="javascript" />
 
 At this point, we are completely finished with OAuth. We've successfully exchanged the authorization code for tokens, which is the last step of the OAuth Authorization Code grant.
 
@@ -482,6 +494,8 @@ function restoreNonce(req, res) {
   return value;
 }
 ```
+
+<ExtractedCode src="example-modern-guide-to-oauth/index.snippet.restoreFunctions.mjs" lang="javascript" />
 
 #### Tokens
 
@@ -559,6 +573,9 @@ async function (accessToken, clientId, expectedAud, expectedIss) {
 }
 ```
 
+<ExtractedCode src="example-modern-guide-to-oauth/common.snippet.validateToken.mjs" lang="javascript" />
+```
+
 This function makes a request to the Introspect endpoint and then parses the result, returning `true` or `false`. As you can see, you can't defer all token logic to the Introspect endpoint, however. The consumer of the access token should also validate the `aud` and `iss` claims are as expected, at a minimum. There may be other application specific validation required as well.
 
 ##### The UserInfo Endpoint
@@ -615,6 +632,9 @@ async function (accessToken) {
 }
 ```
 
+<ExtractedCode src="example-modern-guide-to-oauth/common.snippet.retrieveUser.mjs" lang="javascript" />
+```
+
 #### Local Login and Registration With the Authorization Code Grant
 
 Now that we have covered the Authorization Code grant in detail, let's look at next steps for our application code.
@@ -646,6 +666,8 @@ function handleTokens(accessToken, idToken, refreshToken, req, res) {
 }
 ```
 
+<ExtractedCode src="example-modern-guide-to-oauth/index.snippet.handleTokens.mjs" lang="javascript" />
+
 At this point, the application backend has redirected the browser to the user's ToDo list. It has also sent the access token, Id token, and refresh tokens back to the browser as cookies. The browser will now send these cookies to the backend each time it makes a request. These requests could be for JSON APIs or standard HTTP requests (i.e. `GET` or `POST`). The beauty of this solution is that our application knows the user is logged in because these cookies exist. We don't have to manage them at all since the browser does it all for us.
 
 The `id_token` is treated less securely than the `access_token` and `refresh_token` for a reason. The `id_token` should never be used to access protected resources; it is simply a way for the application to obtain read-only information about the user. If, for example, you want your SPA to update the user interface to greet the user by name, the `id_token` is available.
@@ -674,6 +696,12 @@ function buildClickHandler() {
   // post to API when ToDo is done
 }
 ```
+
+<ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.fetchTodos.mjs" lang="javascript" />
+
+<ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.buildUI.mjs" lang="javascript" />
+
+<ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.buildClickHandler.mjs" lang="javascript" />
 
 > You may have noticed a distinct lack of any token sending code in the `axios.get` call. This is one of the strengths of the cookie approach. As long as we're calling APIs from the same domain, cookies are sent for free. If you need to send cookies to a different domain, make sure you check your CORS settings.
 
@@ -706,6 +734,8 @@ router.get('/', (req, res, next) => {
 
 module.exports = router;
 ```
+
+<ExtractedCode src="example-modern-guide-to-oauth/todosapi.snippet.getTodosRoute.mjs" lang="javascript" />
 
 And here's the `authorizationCheck` method
 
@@ -751,6 +781,10 @@ common.parseJWT = async (unverifiedToken, nonce) => {
 }
 module.exports = common;
 ```
+
+<ExtractedCode src="example-modern-guide-to-oauth/common.snippet.authorizationCheck.mjs" lang="javascript" />
+
+<ExtractedCode src="example-modern-guide-to-oauth/common.snippet.parseJWT.mjs" lang="javascript" />
 
 ##### Storing Tokens in the Session
 
@@ -842,6 +876,14 @@ function buildClickHandler() {
 }
 ```
 
+<ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.buildAttemptRefresh.mjs" lang="javascript" />
+
+<ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.fetchTodos.mjs" lang="javascript" />
+
+<ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.buildUI.mjs" lang="javascript" />
+
+<ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.buildClickHandler.mjs" lang="javascript" />
+
 Since the `refresh_token` is an `HttpOnly` cookie, JavaScript can't call a refresh endpoint to get a new access token. Our client side JavaScript would have to have access to the refresh token value to do so, but we don't allow that because of cross site scripting concerns. Instead, the client calls a server-side route, which will then try to refresh the tokens using the cookie value; it has access to that value. After that, the server will send down the new values as cookies, and the browser code can retry the API calls.
 
 Here's the `refresh` server side route, which accesses the refresh token and tries to, well, refresh the access and Id tokens.
@@ -877,6 +919,8 @@ router.post('/refresh', async (req, res, next) => {
 module.exports = router;
 ```
 
+<ExtractedCode src="example-modern-guide-to-oauth/index.snippet.refreshRoute.mjs" lang="javascript" />
+
 Here's the `refreshJWT` code which actually performs the token refresh:
 
 ```javascript
@@ -903,6 +947,8 @@ common.refreshJWTs = async (refreshToken) => {
   return refreshedTokens;
 }
 ```
+
+<ExtractedCode src="example-modern-guide-to-oauth/common.snippet.refreshJWTs.mjs" lang="javascript" />
 
 By default, FusionAuth requires authenticated requests to the refresh token endpoint. In this case, the `authValue` string is a correctly formatted authentication request. Your OAuth server may have different requirements, so check your documentation.
 

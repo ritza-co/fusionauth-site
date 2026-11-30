@@ -3,6 +3,7 @@ import {common} from './common.mjs';
 
 export const router = express.Router();
 
+// :snippet-start: getTodosRoute
 router.get('/', async (req, res, next) => {
   try {
     const authorized = await common.authorizationCheck(req, res);
@@ -12,6 +13,7 @@ router.get('/', async (req, res, next) => {
   }
   catch (err) { console.log(err); }
 });
+// :snippet-end:
 
 router.post('/complete/:id', async (req, res, next) => {
   try {

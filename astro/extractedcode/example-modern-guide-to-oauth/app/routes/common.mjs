@@ -7,6 +7,7 @@ const jwksClient = createRemoteJWKSet(new URL(jwksUri));
 export const common = {
   todos: [],
 
+  // :snippet-start: parseJWT
   async parseJWT(unverifiedToken, nonce) {
     try {
       const { payload } = await jwtVerify(unverifiedToken, jwksClient, { audience: config.clientId, issuer: config.issuer });
@@ -21,7 +22,9 @@ export const common = {
       throw err;
     }
   },
+  // :snippet-end:
 
+  // :snippet-start: refreshJWTs
   async refreshJWTs(refreshToken) {
     console.log("refreshing.");
     // POST refresh request to Token endpoint
@@ -43,7 +46,9 @@ export const common = {
     refreshedTokens.idToken = idToken;
     return refreshedTokens;
   },
+  // :snippet-end:
 
+  // :snippet-start: validateToken
   async validateToken(accessToken, clientId, expectedAud, expectedIss) {
     const form = new FormData();
     form.append('token', accessToken);
@@ -59,7 +64,9 @@ export const common = {
     catch (err) { console.log(err); }
     return false;
   },
+  // :snippet-end:
 
+  // :snippet-start: retrieveUser
   async retrieveUser(accessToken) {
     try {
       const response = await fetch(config.authServerUrl + '/oauth2/userinfo', { headers: { 'Authorization': 'Bearer ' + accessToken } });
@@ -69,6 +76,7 @@ export const common = {
     catch (err) { console.log(err); }
     return null;
   },
+  // :snippet-end:
 
   completeTodo(id) {
     const todosToUpdate = common.getTodos();
@@ -88,6 +96,7 @@ export const common = {
     return common.todos;
   },
 
+  // :snippet-start: authorizationCheck
   async authorizationCheck(req, res) {
     const accessToken = req.cookies.access_token;
     if (!accessToken) return false;
@@ -100,4 +109,5 @@ export const common = {
       return false;
     }
   },
+  // :snippet-end:
 };
