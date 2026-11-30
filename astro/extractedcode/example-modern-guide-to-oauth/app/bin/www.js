@@ -1,10 +1,7 @@
 #!/usr/bin/env node
 
 import app from '../app.js';
-import debugLib from 'debug';
 import http from 'http';
-
-const debug = debugLib('fusionauth-modern-guide-to-oauth:server');
 
 app.set('port', 3000);
 
@@ -31,5 +28,5 @@ function onListening() {
   const bind = typeof addr === 'string'
     ? 'pipe ' + addr
     : 'port ' + addr.port;
-  debug('Listening on ' + bind);
+  console.log('Listening on ' + bind);
 }

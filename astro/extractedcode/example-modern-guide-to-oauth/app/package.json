@@ -8,11 +8,8 @@
   },
   "dependencies": {
     "cookie-parser": "~1.4.7",
-    "debug": "~4.4.3",
     "express": "~4.21.2",
     "express-session": "~1.18.2",
-    "http-errors": "~2.0.1",
-    "jose": "^6.2.16",
-    "morgan": "~1.10.1"
+    "jose": "^6.2.16"
   }
 }
