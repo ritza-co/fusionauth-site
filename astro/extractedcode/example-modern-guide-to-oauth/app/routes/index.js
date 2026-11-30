@@ -76,7 +76,7 @@ router.get('/oauth-callback', async (req, res, next) => {
   // Verify the state
   const reqState = req.query.state;
   const state = restoreState(req, res);
-  if (reqState !== state) return res.redirect('/', 302); // Start over
+  if (reqState !== state) return res.redirect(302, '/'); // Start over
   const code = req.query.code;
   const codeVerifier = restoreCodeVerifier(req, res);
   const nonce = restoreNonce(req, res);

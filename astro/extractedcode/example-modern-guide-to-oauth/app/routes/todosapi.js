@@ -8,8 +8,7 @@ router.get('/', async (req, res, next) => {
     const authorized = await common.authorizationCheck(req, res);
     if (!authorized) return res.sendStatus(403);
     const todos = common.getTodos();
-    res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify(todos));
+    res.json(todos);
   }
   catch (err) { console.log(err); }
 });
@@ -29,8 +28,7 @@ router.post('/complete/:id', async (req, res, next) => {
     // check for status, log if not 200
     */
     const todos = common.getTodos();
-    res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify(todos));
+    res.json(todos);
   }
   catch (err) { console.log(err); }
 });
@@ -42,8 +40,7 @@ router.post('/uncomplete/:id', async (req, res, next) => {
     const idToUpdate = parseInt(req.params.id);
     common.uncompleteTodo(idToUpdate);
     const todos = common.getTodos();
-    res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify(todos));
+    res.json(todos);
   }
   catch (err) { console.log(err); }
 });
