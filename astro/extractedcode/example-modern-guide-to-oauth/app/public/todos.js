@@ -1,4 +1,4 @@
-const buildAttemptRefresh = function(after) {
+function buildAttemptRefresh(after) {
   return async (error) => {
     console.log("trying to refresh");
     // try to refresh if we got an error
@@ -16,7 +16,7 @@ const buildAttemptRefresh = function(after) {
   };
 }
 
-const loadTodos = async function() {
+async function loadTodos() {
   const response = await fetch('/api/todos');
   if (!response.ok) throw new Error('unauthorized: ' + response.status);
   const todos = await response.json();
@@ -24,17 +24,13 @@ const loadTodos = async function() {
   buildClickHandler();
 }
 
-const getTodos = async function() {
-  try {
-    await loadTodos();
-  }
+async function getTodos() {
+  try { await loadTodos(); }
   catch (error) { console.log(error); }
 }
 
 (async function() {
-  try {
-    await loadTodos();
-  }
+  try { await loadTodos(); }
   catch (error) { await buildAttemptRefresh(getTodos)(error); }
 })();
 
@@ -62,7 +58,7 @@ function buildUI(data) {
   document.getElementById('content').innerHTML = html;
 }
 
-const saveTodo = async function(action, id) {
+async function saveTodo(action, id) {
   const response = await fetch('/api/todos/'+action+'/'+id, { method: 'POST' });
   if (!response.ok) throw new Error('save failed: ' + response.status);
   const todos = await response.json();
