@@ -56,16 +56,18 @@ Before we dig into option #2, though, let's quickly take a look at how option #1
 
 First, you'll need to determine the URL that starts the Authorization Code grant with your OAuth server as well as include all of the necessary parameters required by the specification. We'll use FusionAuth as an example, since it has a consistent URL pattern.
 
-Let's say you are running FusionAuth and it is deployed to `https://login.twgtl.com`. The URL for the OAuth authorize endpoint is located at:
+Let's say you are running FusionAuth and it is deployed to `https://login.twgtl.com`. In a real system that URL is fine, but if you want to test on your localhost with FusionAuth and without an HTTPS certificate, the URL for the OAuth authorize endpoint will be located at:
 
 ```
-https://login.twgtl.com/oauth2/authorize
+http://localhost:9011/oauth2/authorize
 ```
+
+(If you'd like to run or explore this OAuth code yourself, you can download the complete working example of all the steps in this section in the [accompanying GitHub repository](https://github.com/FusionAuth/fusionauth-example-modern-guide-to-oauth).)
 
 Next, you would insert this URL with a bunch of parameters (the meaning of which we will cover below) into an anchor tag like this:
 
 ```html
-<a href="https://login.twgtl.com/oauth2/authorize?[a bunch of parameters here]">Login</a>
+<a href="http://localhost:9011/oauth2/authorize?[a bunch of parameters here]">Login</a>
 ```
 
 This anchor tag would take the user directly to the OAuth server to start the Authorization Code grant.
@@ -75,7 +77,7 @@ But, as we discussed above, this method is not generally used. Let's take a look
 Rather than point the anchor tag directly at the OAuth server, we'll point it at the TWGTL backend; let's use the path `/login`. To make everything work, we need to write code that handles the request for `/login` and redirects the browser to the OAuth server. Here's our updated anchor tag that points at the backend controller:
 
 ```html
-<a href="https://app.twgtl.com/login">Login</a>
+<a href="http://localhost:9011/login">Login</a>
 ```
 
 Next, we need to write the controller for `/login` in the application. Here's a JavaScript snippet using Node.js/Express that accomplishes this:
@@ -85,7 +87,6 @@ router.get('/login', function(req, res, next) {
   res.redirect(302, 'https://login.twgtl.com/oauth2/authorize?[a bunch of parameters here]');
 });
 ```
-Since this is the first code we've seen, it's worth mentioning you can view [working code in this guide in the accompanying GitHub repository](https://github.com/FusionAuth/fusionauth-example-modern-guide-to-oauth).
 
 #### Authorize Endpoint Parameters
 
