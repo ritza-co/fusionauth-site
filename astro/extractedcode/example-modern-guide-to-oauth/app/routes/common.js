@@ -1,19 +1,17 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import config from './config.js';
+import { config } from './config.js';
 
 const jwksUri = config.authServerUrl + '/.well-known/jwks.json';
 const jwksClient = createRemoteJWKSet(new URL(jwksUri));
 
-const common = { todos: [] };
+export const common = { todos: [] };
 
 common.parseJWT = async (unverifiedToken, nonce) => {
   try {
     const { payload } = await jwtVerify(unverifiedToken, jwksClient, { audience: config.clientId, issuer: config.issuer });
-    if (nonce) {
-      if (nonce !== payload.nonce) {
-        console.log("nonce doesn't match " + nonce + ", " + payload.nonce);
-        return null;
-      }
+    if (nonce && nonce !== payload.nonce) {
+      console.log("nonce doesn't match " + nonce + ", " + payload.nonce);
+      return null;
     }
     return payload;
   }
@@ -54,12 +52,10 @@ common.validateToken = async function (accessToken, clientId, expectedAud, expec
     if (response.status === 200) {
       const data = await response.json();
       if (!data.active) return false; // if not active, we don't get any other claims
-      return expectedAud === data.aud && expectedIss === data.iss;
+      return (expectedAud === data.aud && expectedIss === data.iss);
     }
   }
-  catch (err) {
-    console.log(err);
-  }
+  catch (err) { console.log(err); }
   return false;
 };
 
@@ -69,30 +65,22 @@ common.retrieveUser = async function (accessToken) {
     if (response.status === 200) return response.json();
     return null;
   }
-  catch (err) {
-    console.log(err);
-  }
+  catch (err) { console.log(err); }
   return null;
 };
 
 common.completeTodo = (id) => {
   const todosToUpdate = common.getTodos();
-  todosToUpdate.forEach((oneTodo) => {
-    if (oneTodo.id === id) oneTodo.done = true;
-  });
+  todosToUpdate.forEach((oneTodo) => { if (oneTodo.id === id) oneTodo.done = true; });
 };
 
 common.uncompleteTodo = (id) => {
-  common.getTodos().forEach((oneTodo) => {
-    if (oneTodo.id === id) oneTodo.done = false;
-  });
+  common.getTodos().forEach((oneTodo) => { if (oneTodo.id === id) oneTodo.done = false; });
 };
 
 common.getTodo = (id) => {
   const todosToUpdate = common.getTodos();
-  todosToUpdate.forEach((oneTodo) => {
-    if (oneTodo.id === id) return oneTodo;
-  });
+  todosToUpdate.forEach((oneTodo) => { if (oneTodo.id === id) return oneTodo; });
   return null;
 };
 
@@ -117,5 +105,3 @@ common.authorizationCheck = async (req, res) => {
     return false;
   }
 };
-
-export default common;

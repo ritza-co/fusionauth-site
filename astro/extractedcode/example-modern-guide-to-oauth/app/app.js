@@ -6,9 +6,9 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import logger from 'morgan';
 
-import indexRouter from './routes/index.js';
-import todosRouter from './routes/todos.js';
-import todosApiRouter from './routes/todosapi.js';
+import {router as indexRouter} from './routes/index.js';
+import {router as todosRouter} from './routes/todos.js';
+import {router as todosApiRouter} from './routes/todosapi.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

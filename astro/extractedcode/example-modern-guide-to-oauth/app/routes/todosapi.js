@@ -1,7 +1,7 @@
 import express from 'express';
-import common from './common.js';
+import {common} from './common.js';
 
-const router = express.Router();
+export const router = express.Router();
 
 router.get('/', async (req, res, next) => {
   try {
@@ -47,5 +47,3 @@ router.post('/uncomplete/:id', async (req, res, next) => {
   }
   catch (err) { console.log(err); }
 });
-
-export default router;

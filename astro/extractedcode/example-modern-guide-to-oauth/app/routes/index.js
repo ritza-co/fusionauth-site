@@ -2,14 +2,14 @@ import express from 'express';
 import crypto from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import common from './common.js';
-import config from './config.js';
+import {common} from './common.js';
+import { config } from './config.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 // Route and OAuth variables
-const router = express.Router();
+export const router = express.Router();
 const clientId = config.clientId;
 const clientSecret = config.clientSecret;
 const redirectURI = encodeURI('http://localhost:3000/oauth-callback');
@@ -213,5 +213,3 @@ function removeTokens(res) {
   res.clearCookie('id_token');
   res.clearCookie('refresh_token');
 }
-
-export default router;
