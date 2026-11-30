@@ -1,5 +1,5 @@
 import express from 'express';
-import {common} from './common.js';
+import {common} from './common.mjs';
 
 export const router = express.Router();
 

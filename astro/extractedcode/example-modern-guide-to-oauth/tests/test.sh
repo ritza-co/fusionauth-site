@@ -20,7 +20,7 @@ echo "Starting FusionAuth..."
 docker compose up -d
 
 echo "Starting app..."
-docker run --network host --name app -v "$PROJECT_DIR/app":/app -w /app --rm node:26 bash -c "npm install && exec node ./bin/www.js" &
+docker run --network host --name app -v "$PROJECT_DIR/app":/app -w /app --rm node:26 bash -c "npm install && exec node ./app.mjs" &
 until docker inspect app > /dev/null 2>&1; do
   sleep 1
 done

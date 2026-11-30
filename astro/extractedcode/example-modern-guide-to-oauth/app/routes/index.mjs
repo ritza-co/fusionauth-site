@@ -2,8 +2,8 @@ import express from 'express';
 import crypto from 'crypto';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import {common} from './common.js';
-import { config } from './config.js';
+import {common} from './common.mjs';
+import { config } from './config.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);

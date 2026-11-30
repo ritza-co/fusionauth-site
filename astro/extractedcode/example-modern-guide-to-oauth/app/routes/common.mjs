@@ -1,5 +1,5 @@
 import { createRemoteJWKSet, jwtVerify } from 'jose';
-import { config } from './config.js';
+import { config } from './config.mjs';
 
 const jwksUri = config.authServerUrl + '/.well-known/jwks.json';
 const jwksClient = createRemoteJWKSet(new URL(jwksUri));
