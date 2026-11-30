@@ -10,10 +10,12 @@ const __dirname = path.dirname(__filename);
 
 // Route and OAuth variables
 export const router = express.Router();
+// :snippet-start: oAuthVariables
 const clientId = config.clientId;
-const clientSecret = config.clientSecret;
 const redirectURI = encodeURI('http://localhost:3000/oauth-callback');
 const scopes = encodeURIComponent('openid email profile offline_access');
+// :snippet-end:
+const clientSecret = config.clientSecret;
 
 // Crypto variables
 // :snippet-start: cryptoVariables
@@ -124,20 +126,6 @@ router.get('/oauth-callback', async (req, res, next) => {
 });
 // :snippet-end:
 
-// Helper method for Base 64 encoding that is URL safe
-function base64URLEncode(str) {
-  return str.toString('base64')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=/g, '');
-}
-
-function sha256(buffer) {
-  return crypto.createHash('sha256')
-    .update(buffer)
-    .digest();
-}
-
 // :snippet-start: encryptFunction
 function encrypt(value) {
   const cipher = crypto.createCipheriv('aes-192-cbc', key, iv);
@@ -149,19 +137,19 @@ function encrypt(value) {
 
 // :snippet-start: generateStateFunctions
 function generateAndSaveState(req, res) {
-  const state = base64URLEncode(crypto.randomBytes(64));
+  const state = crypto.randomBytes(64).toString('base64url');
   res.cookie('oauth_state', encrypt(state), { httpOnly: true }); // use 'secure: true' when running over https
   return state;
 }
 
 function generateAndSaveCodeChallenge(req, res) {
-  const codeVerifier = base64URLEncode(crypto.randomBytes(64));
+  const codeVerifier = crypto.randomBytes(64).toString('base64url');
   res.cookie('oauth_code_verifier', encrypt(codeVerifier), { httpOnly: true }); // use 'secure: true' when running over https
-  return base64URLEncode(sha256(codeVerifier));
+  return crypto.createHash('sha256').update(codeVerifier).digest('base64url');
 }
 
 function generateAndSaveNonce(req, res) {
-  const nonce = base64URLEncode(crypto.randomBytes(64));
+  const nonce = crypto.randomBytes(64).toString('base64url');
   res.cookie('oauth_nonce', encrypt(nonce), { httpOnly: true }); // use 'secure: true' when running over https
   return nonce;
 }

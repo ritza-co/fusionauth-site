@@ -22,7 +22,10 @@ router.post('/complete/:id', async (req, res, next) => {
     const idToUpdate = parseInt(req.params.id);
     common.completeTodo(idToUpdate);
     /*
-    const wuphfTokens = {}
+    // Next, load the access and refresh token from the database
+    const wuphfTokens = loadWUPHFTokens(user);
+
+    // Finally, call the API
     const wuphfResponse = await fetch('https://api.wuphf.com/send', { method: 'POST', headers: {
           auth: { 'bearer': wuphfTokens.accessToken, 'refresh': wuphfTokens.refreshToken }
         }

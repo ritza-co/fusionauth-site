@@ -80,11 +80,14 @@ Rather than point the anchor tag directly at the OAuth server, we'll point it at
 <a href="http://localhost:9011/login">Login</a>
 ```
 
-Next, we need to write the controller for `/login` in the application. Here's a JavaScript snippet using Node.js/Express that accomplishes this:
+DYNAMIC
+<ExtractedCode src="example-modern-guide-to-oauth/index.snippet.loginLink.html" lang="html" />
+
+Next, we need to write the controller for `/login` in the application. Here's a JavaScript snippet using Express.js that accomplishes this:
 
 ```javascript
 router.get('/login', function(req, res, next) {
-  res.redirect(302, 'https://login.twgtl.com/oauth2/authorize?[a bunch of parameters here]');
+  res.redirect(302, 'http://localhost:9011/oauth2/authorize?[a bunch of parameters here]');
 });
 ```
 
@@ -125,6 +128,9 @@ router.get('/login', (req, res, next) => {
 });
 ```
 
+DYNAMIC
+<ExtractedCode src="example-modern-guide-to-oauth/index.snippet.oAuthVariables.mjs" lang="javascript" />
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.loginRoute.mjs" lang="javascript" />
 
 You'll notice that we have specified the `client_id`, which was likely provided to us by the OAuth server, the `redirect_uri`, which is part of our application, and a `scope` with the values `profile`, `offline_access`, and `openid` (space separated). These are all usually hardcoded values since they rarely change. The other values change each time we make a request and are generated in the controller.
@@ -157,6 +163,9 @@ router.get('/login', (req, res, next) => {
   const nonce = generateAndSaveNonce(req, res);
 // ...
 ```
+
+DYNAMIC
+<ExtractedCode src="example-modern-guide-to-oauth/index.snippet.loginRoute.mjs" lang="javascript" />
 
 Let's cover both of these options. First, let's write the code for each of the `generate*` functions and store the values in a server-side session:
 
@@ -197,6 +206,9 @@ function generateAndSaveNonce(req) {
 // ...
 ```
 
+DYNAMIC
+<ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.generateSessionFunctions.js" lang="javascript" />
+
 This code uses the `crypto` library to generate random bytes and converts those into URL safe strings. Each method stores the values created in the session. You also notice that in the `generateAndSaveCodeChallenge` we also hash the random string using the `sha256` function. This is how PKCE is implemented when the code verifier is saved in the session and the hashed version of it is sent as a parameter to the OAuth server.
 
 Here's the same code (minus the require and helper methods) modified to store each of these values in secure, HTTP only cookies:
@@ -222,6 +234,9 @@ function generateAndSaveNonce(req, res) {
 }
 // ...
 ```
+
+DYNAMIC
+<ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.generateCookieFunctions.js" lang="javascript" />
 
 You might wonder if it is safe to store these values in cookies since cookies are sent back to the browser. We set each of these cookies to be both `httpOnly` and `secure`. These flags ensure that no malicious JavaScript code in the browser can read their values. If you want to secure this even further, you can also encrypt the values like this:
 
@@ -258,10 +273,13 @@ function generateAndSaveNonce(req, res) {
 // ...
 ```
 
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.cryptoVariables.mjs" lang="javascript" />
 
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.encryptFunction.mjs" lang="javascript" />
 
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.generateStateFunctions.mjs" lang="javascript" />
 
 Encryption is generally not needed, especially for the `state` and `nonce` parameters since those are sent as plaintext on the redirect anyways, but if you need ultimate security and want to use cookies, this is the best way to secure these values.
@@ -385,6 +403,10 @@ function restoreNonce(req) {
 module.exports = app;
 ```
 
+DYNAMIC
+<ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.restoreSessionFunctions.js" lang="javascript" />
+
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.oauthCallback.mjs" lang="javascript" />
 
 `common.parseJWT` abstracts the JWT parsing and verification. It expects public keys to be published in JWKS format at a well known location, and verifies the audience, issuer and expiration, as well as the signature. This code can be used for access tokens, which do not have a `nonce`, and Id tokens, which do.
@@ -434,6 +456,7 @@ common.parseJWT = async (unverifiedToken, nonce) => {
 module.exports = common;
 ```
 
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/common.snippet.parseJWT.mjs" lang="javascript" />
 
 At this point, we are completely finished with OAuth. We've successfully exchanged the authorization code for tokens, which is the last step of the OAuth Authorization Code grant.
@@ -459,6 +482,9 @@ function restoreNonce(req, res) {
   return value;
 }
 ```
+
+DYNAMIC
+<ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.restoreCookieFunctions.js" lang="javascript" />
 
 And here is the code that decrypts the encrypted cookies:
 
@@ -495,6 +521,7 @@ function restoreNonce(req, res) {
 }
 ```
 
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.restoreFunctions.mjs" lang="javascript" />
 
 #### Tokens
@@ -573,8 +600,9 @@ async function (accessToken, clientId, expectedAud, expectedIss) {
 }
 ```
 
+DYNAMIC
+
 <ExtractedCode src="example-modern-guide-to-oauth/common.snippet.validateToken.mjs" lang="javascript" />
-```
 
 This function makes a request to the Introspect endpoint and then parses the result, returning `true` or `false`. As you can see, you can't defer all token logic to the Introspect endpoint, however. The consumer of the access token should also validate the `aud` and `iss` claims are as expected, at a minimum. There may be other application specific validation required as well.
 
@@ -632,8 +660,9 @@ async function (accessToken) {
 }
 ```
 
+DYNAMIC
+
 <ExtractedCode src="example-modern-guide-to-oauth/common.snippet.retrieveUser.mjs" lang="javascript" />
-```
 
 #### Local Login and Registration With the Authorization Code Grant
 
@@ -666,6 +695,7 @@ function handleTokens(accessToken, idToken, refreshToken, req, res) {
 }
 ```
 
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.handleTokens.mjs" lang="javascript" />
 
 At this point, the application backend has redirected the browser to the user's ToDo list. It has also sent the access token, Id token, and refresh tokens back to the browser as cookies. The browser will now send these cookies to the backend each time it makes a request. These requests could be for JSON APIs or standard HTTP requests (i.e. `GET` or `POST`). The beauty of this solution is that our application knows the user is logged in because these cookies exist. We don't have to manage them at all since the browser does it all for us.
@@ -697,10 +727,13 @@ function buildClickHandler() {
 }
 ```
 
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.fetchTodos.mjs" lang="javascript" />
 
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.buildUI.mjs" lang="javascript" />
 
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.buildClickHandler.mjs" lang="javascript" />
 
 > You may have noticed a distinct lack of any token sending code in the `axios.get` call. This is one of the strengths of the cookie approach. As long as we're calling APIs from the same domain, cookies are sent for free. If you need to send cookies to a different domain, make sure you check your CORS settings.
@@ -735,6 +768,7 @@ router.get('/', (req, res, next) => {
 module.exports = router;
 ```
 
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/todosapi.snippet.getTodosRoute.mjs" lang="javascript" />
 
 And here's the `authorizationCheck` method
@@ -782,8 +816,10 @@ common.parseJWT = async (unverifiedToken, nonce) => {
 module.exports = common;
 ```
 
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/common.snippet.authorizationCheck.mjs" lang="javascript" />
 
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/common.snippet.parseJWT.mjs" lang="javascript" />
 
 ##### Storing Tokens in the Session
@@ -807,6 +843,9 @@ function handleTokens(accessToken, idToken, refreshToken, req, res) {
 }
 ```
 
+DYNAMIC
+<ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.handleTokensSession.js" lang="javascript" />
+
 This code stores the tokens in the server-side session and redirects the user. Now, each time the browser makes a request to the TWGTL backend, the server side code can access tokens from the session.
 
 Let's update our API code from above to use the server side sessions instead of the cookies:
@@ -826,6 +865,9 @@ common.authorizationCheck = async (req, res) => {
   }
 }
 ```
+
+DYNAMIC
+<ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.authorizationCheckSession.js" lang="javascript" />
 
 > The only difference in this code is how we get the access token. Above the cookies provided it, and here the session does. Everything else is exactly the same.
 
@@ -876,13 +918,11 @@ function buildClickHandler() {
 }
 ```
 
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.buildAttemptRefresh.mjs" lang="javascript" />
 
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.fetchTodos.mjs" lang="javascript" />
-
-<ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.buildUI.mjs" lang="javascript" />
-
-<ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.buildClickHandler.mjs" lang="javascript" />
 
 Since the `refresh_token` is an `HttpOnly` cookie, JavaScript can't call a refresh endpoint to get a new access token. Our client side JavaScript would have to have access to the refresh token value to do so, but we don't allow that because of cross site scripting concerns. Instead, the client calls a server-side route, which will then try to refresh the tokens using the cookie value; it has access to that value. After that, the server will send down the new values as cookies, and the browser code can retry the API calls.
 
@@ -919,6 +959,7 @@ router.post('/refresh', async (req, res, next) => {
 module.exports = router;
 ```
 
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.refreshRoute.mjs" lang="javascript" />
 
 Here's the `refreshJWT` code which actually performs the token refresh:
@@ -948,6 +989,7 @@ common.refreshJWTs = async (refreshToken) => {
 }
 ```
 
+DYNAMIC
 <ExtractedCode src="example-modern-guide-to-oauth/common.snippet.refreshJWTs.mjs" lang="javascript" />
 
 By default, FusionAuth requires authenticated requests to the refresh token endpoint. In this case, the `authValue` string is a correctly formatted authentication request. Your OAuth server may have different requirements, so check your documentation.
@@ -991,6 +1033,9 @@ function handleTokens(accessToken, idToken, refreshToken, req, res) {
 }
 ```
 
+DYNAMIC
+<ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.handleTokensThirdParty.js" lang="javascript" />
+
 This is an example of using the access token we received from the third-party OAuth server to call an API.
 
 If you implement the **Third-party login and registration** mode without leveraging an OAuth server like FusionAuth, there are a couple of things to consider:
@@ -1021,6 +1066,9 @@ function handleTokens(accessToken, idToken, refreshToken, req, res) {
   // ...
 }
 ```
+
+DYNAMIC
+<ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.handleTokensDatabase.js" lang="javascript" />
 
 Now the tokens are safely stored in our database, we can retrieve them in our ToDo completion API endpoint and send the WUPHF. Here is some pseudo-code that implements this feature:
 
@@ -1060,6 +1108,9 @@ router.post('/api/todos/complete/:id', function(req, res, next) {
   });
 });
 ```
+
+DYNAMIC
+<ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.sendWuphf.js" lang="javascript" />
 
 This code is just an example of how we might leverage the access and refresh tokens to call third-party APIs on behalf of the user. While this was a synchronous call, the code could also post asynchronously. For example, you could add a TWGTL feature to post all of the day's accomplishments to WUPHF every night, and the user would not have to be present, since the tokens are in the database.
 
@@ -1167,7 +1218,7 @@ Let's rework our TWGTL application to use the Client Credentials grant in order 
 Let's update our code to move the WUPHF call into a separate service:
 
 ```javascript
-router.post('/api/todo/complete/:id', function(req, res, next) {
+router.post('/api/todo/complete/:id', async (req, res, next) => {
   // Verify the user is logged in
   const user = authorizeUser(req);
 
@@ -1177,41 +1228,35 @@ router.post('/api/todo/complete/:id', function(req, res, next) {
   sendWUPHF(todo.title, user.id);
 });
 
-function sendWUPHF(title, userId) {
-  const accessToken = getAccessToken(); // Coming soon
+async function sendWUPHF(title, userId) {
+  const accessToken = await getAccessToken(); // Coming soon
 
   const body = { 'title': title, 'userId': userId }
-  axios.post('https://wuphf-microservice.twgtl.com/send', body, {
-        headers: {
-          auth: { 'bearer': accessToken }
-        }
-  }).then((response) => {
-        res.sendStatus(200);
-  }).catch((err) => {
-        console.log(err);
-        res.sendStatus(500);
-  });
-});
+  try {
+    await fetch('http://localhost:3001/send', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', auth: { 'bearer': accessToken } } });
+    res.sendStatus(200);
+  } catch (err) {
+    console.log(err);
+    res.sendStatus(500);
+  }
+}
 ```
 
 Here is the WUPHF microservice code that receives the access token and title of the WUPHF and sends it out:
 
 ```javascript
-const express = require('express');
-const router = express.Router();
-const bearerToken = require('express-bearer-token');
-const request = require('request');
+import express from 'express';
+import bearerToken from 'express-bearer-token';
 const clientId = '9b893c2a-4689-41f8-91e0-aecad306ecb6';
 const clientSecret = 'setec-astronomy';
 
-var app = express();
+const app = express();
 
 app.use(express.json());
 app.use(bearerToken());
-app.use(express.urlencoded({extended: false}));
 
-router.post('/send', function(req, res, next) {
-  const accessAllowed = verifyAccessToken(req); // Coming soon
+router.post('/send', async (req, res, next) => {
+  const accessAllowed = await verifyAccessToken(req); // Coming soon
   if (!accessAllowed) {
     res.sendStatus(403);
     return;
@@ -1221,16 +1266,13 @@ router.post('/send', function(req, res, next) {
   const wuphfTokens = loadWUPHFTokens(req.data.userId);
 
   // Finally, call the API
-  axios.post('https://api.getwuphf.com/send', {message: 'I just did a thing: '+req.data.title}, {
-    headers: {
-      auth: { 'bearer': wuphfTokens.accessToken, 'refresh': wuphfTokens.refreshToken }
-    }
-  }).then((response) => {
+  try {
+    await fetch('https://api.getwuphf.com/send', { method: 'POST', body: JSON.stringify({message: 'I just did a thing: '+req.data.title}), headers: { 'Content-Type': 'application/json', auth: { 'bearer': wuphfTokens.accessToken, 'refresh': wuphfTokens.refreshToken } } });
     res.sendStatus(200);
-  }).catch((err) => {
+  } catch (err) {
     console.log(err);
     res.sendStatus(500);
-  });
+  }
 });
 ```
 
@@ -1244,37 +1286,37 @@ Here's the code that generates the access token using the Client Credentials gra
 const clientId = '82e0135d-a970-4286-b663-2147c17589fd';
 const clientSecret = 'setec-astronomy';
 
-function getAccessToken() {
+async function getAccessToken() {
   // POST request to Token endpoint
   const form = new FormData();
   form.append('client_id', clientId);
   form.append('client_secret', clientSecret)
   form.append('grant_type', 'client_credentials');
-  axios.post('https://login.twgtl.com/oauth2/token', form, { headers: form.getHeaders() })
-    .then((response) => {
-      return response.data.access_token;
-    }).catch((err) => {
-      console.log(err);
-      return null;
-    });
+  try {
+    const response = await fetch('http://localhost:9011/oauth2/token', { method: 'POST', body: form });
+    const json = await response.json();
+    return json.access_token;
+  } catch (err) {
+    console.log(err);
+    return null;
+  }
 }
 ```
 
 In order to verify the access token in the WUPHF microservice, we will use the Introspect endpoint. As discussed above, the Introspect endpoint takes an access token, verifies it, and then returns any claims associated with the access token. In our case, we only use this endpoint to ensure the access token is valid. Here is the code that verifies the access token:
 
 ```javascript
-const axios = require('axios');
-const FormData = require('form-data');
-
-function verifyAccessToken(req) {
+async function verifyAccessToken(req) {
   const form = new FormData();
   form.append('token', accessToken);
   form.append('client_id', clientId);
   try {
-    const response = await axios.post('https://login.twgtl.com/oauth2/introspect', form, { headers: form.getHeaders() });
+    const response = await fetch('http://localhost:9011/oauth2/introspect', { method: 'POST', body: form });
     if (response.status === 200) {
-      return response.data.active;
+      const json = await response.json();
+      return json.active;
     }
+    return false;
   } catch (err) {
     console.log(err);
     return false;
