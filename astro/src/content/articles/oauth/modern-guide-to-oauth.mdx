@@ -128,9 +128,9 @@ Let's cover both of these options. First, let's write the code for each of the `
 
 <ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.generateSessionFunctions.js" lang="javascript" />
 
-This code uses the `crypto` library to generate random bytes and converts those into URL safe strings. Each method stores the values created in the session. You also notice that in the `generateAndSaveCodeChallenge` we also hash the random string using the `sha256` function. This is how PKCE is implemented when the code verifier is saved in the session and the hashed version of it is sent as a parameter to the OAuth server.
+This code uses the `crypto` library to generate random bytes and converts those into URL safe strings. Each method stores the values created in the session. You also notice that in the `generateAndSaveCodeChallenge` we also hash the random string using `crypto.createHash('sha256')`. This is how PKCE is implemented when the code verifier is saved in the session and the hashed version of it is sent as a parameter to the OAuth server.
 
-Here's the same code (minus the require and helper methods) modified to store each of these values in secure, HTTP only cookies:
+Here's the same code (minus the import line) modified to store each of these values in secure, HTTP only cookies:
 
 <ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.generateCookieFunctions.js" lang="javascript" />
 
