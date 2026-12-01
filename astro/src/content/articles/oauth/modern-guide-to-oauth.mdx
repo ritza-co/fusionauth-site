@@ -153,20 +153,6 @@ In order to properly implement the handling for the `state`, PKCE, and `nonce` p
 
 > You might choose cookies if you are building a SPA and want to avoid maintaining server side sessions.
 
-Here is an excerpt of the above `login` route with functions that generate these values.
-
-```javascript
-// ...
-router.get('/login', (req, res, next) => {
-  const state = generateAndSaveState(req, res);
-  const codeChallenge = generateAndSaveCodeChallenge(req, res);
-  const nonce = generateAndSaveNonce(req, res);
-// ...
-```
-
-DYNAMIC - index.snippet.loginRoute.mjs
-<ExtractedCode src="example-modern-guide-to-oauth/index.snippet.loginRoute.mjs" lang="javascript" />
-
 Let's cover both of these options. First, let's write the code for each of the `generate*` functions and store the values in a server-side session:
 
 ```javascript
@@ -920,9 +906,6 @@ function buildClickHandler() {
 
 DYNAMIC - todos.snippet.buildAttemptRefresh.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.buildAttemptRefresh.mjs" lang="javascript" />
-
-DYNAMIC - todos.snippet.fetchTodos.mjs
-<ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.fetchTodos.mjs" lang="javascript" />
 
 Since the `refresh_token` is an `HttpOnly` cookie, JavaScript can't call a refresh endpoint to get a new access token. Our client side JavaScript would have to have access to the refresh token value to do so, but we don't allow that because of cross site scripting concerns. Instead, the client calls a server-side route, which will then try to refresh the tokens using the cookie value; it has access to that value. After that, the server will send down the new values as cookies, and the browser code can retry the API calls.
 
