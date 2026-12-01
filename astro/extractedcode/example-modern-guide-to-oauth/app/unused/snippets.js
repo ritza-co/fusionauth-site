@@ -155,7 +155,7 @@ router.post('/api/todos/complete/:id', async (req, res, next) => {
 
   // Finally, call the API
   const wuphfResponse = await fetch('https://api.wuphf.com/send', { method: 'POST', headers: {
-        auth: { 'bearer': wuphfTokens.accessToken, 'refresh': wuphfTokens.refreshToken }
+        'Authorization': 'Bearer ' + wuphfTokens.accessToken
       }
     });
   // check for status, log if not 200

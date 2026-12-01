@@ -776,7 +776,7 @@ async function sendWUPHF(title, userId) {
 
   const body = { 'title': title, 'userId': userId }
   try {
-    await fetch('http://localhost:3001/send', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', auth: { 'bearer': accessToken } } });
+    await fetch('http://localhost:3001/send', { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + accessToken } });
     res.sendStatus(200);
   } catch (err) {
     console.log(err);
@@ -806,11 +806,11 @@ router.post('/send', async (req, res, next) => {
   }
 
   // Load the access and refresh token from the database (based on the userId)
-  const wuphfTokens = loadWUPHFTokens(req.data.userId);
+  const wuphfTokens = loadWUPHFTokens(req.body.userId);
 
   // Finally, call the API
   try {
-    await fetch('https://api.getwuphf.com/send', { method: 'POST', body: JSON.stringify({message: 'I just did a thing: '+req.data.title}), headers: { 'Content-Type': 'application/json', auth: { 'bearer': wuphfTokens.accessToken, 'refresh': wuphfTokens.refreshToken } } });
+    await fetch('https://api.getwuphf.com/send', { method: 'POST', body: JSON.stringify({message: 'I just did a thing: '+req.body.title}), headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + wuphfTokens.accessToken } });
     res.sendStatus(200);
   } catch (err) {
     console.log(err);
@@ -851,7 +851,7 @@ In order to verify the access token in the WUPHF microservice, we will use the I
 ```javascript
 async function verifyAccessToken(req) {
   const form = new FormData();
-  form.append('token', accessToken);
+  form.append('token', req.token);
   form.append('client_id', clientId);
   try {
     const response = await fetch('http://localhost:9011/oauth2/introspect', { method: 'POST', body: form });
