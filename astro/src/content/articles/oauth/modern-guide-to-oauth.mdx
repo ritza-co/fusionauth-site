@@ -8,7 +8,7 @@ image: advice/modern-guide-oauth/expert-advice-the-modern-guide-to-oauth-header-
 author: Brian Pontarelli, Ahmed Hashesh, and Dan Moore
 section: OAuth
 date: 2021-03-26
-dateModified: 2023-07-07
+dateModified: 2026-12-01
 icon: /img/icons/modern-guide-oauth-2.0.svg
 darkIcon: /img/icons/modern-guide-oauth-2.0-dark.svg
 ---
@@ -62,7 +62,7 @@ Let's say you are running FusionAuth and it is deployed to `https://login.twgtl.
 http://localhost:9011/oauth2/authorize
 ```
 
-(If you'd like to run or explore this OAuth code yourself, you can download the complete working example of all the steps in this section in the [accompanying GitHub repository](https://github.com/FusionAuth/fusionauth-example-modern-guide-to-oauth).)
+(If you'd like to run or explore this OAuth code yourself, you can download the complete working example of all the steps in this section in the [accompanying GitHub repository](https://github.com/FusionAuth/fusionauth-example-modern-guide-to-oauth). In the example code, the server is on port 9011 and the frontend application is on port 3000.)
 
 Next, you would insert this URL with a bunch of parameters (the meaning of which we will cover below) into an anchor tag like this:
 
@@ -94,7 +94,7 @@ This code immediately redirects the browser to the OAuth server. However, if you
 * `redirect_uri` - this is the URL in your application to which the OAuth server redirects the user to after they log in. This URL must be registered with the OAuth server and it must point to a controller in your app (rather than a static page), because your app must do additional work after this URL is called.
 * `state` - technically this parameter is optional, but it is useful for preventing various security issues. This parameter is echoed back to your application by the OAuth server. It can be anything you might need to be persisted across the OAuth workflow. If you have no other need for this parameter, I suggest setting it to a large random string. If you need to have data persisted across the workflow, I suggest URL encoding the data and appending a random string as well.
 * `response_type` - this should always be set to `code` for this grant. This tells the OAuth server you use the Authorization Code grant.
-* `scope` - this is also an optional parameter, but in some of the above modes, this is required by the OAuth server. This parameter is a space separated list of strings. You might also need to include the `offline` scope in this list if you plan on using refresh tokens in your application (we'll refresh tokens later).
+* `scope` - this is also an optional parameter, but in some of the above modes, this is required by the OAuth server. This parameter is a space separated list of strings. You might also need to include the `offline_access` scope in this list if you plan on using refresh tokens in your application (we'll refresh tokens later).
 * `code_challenge` - this an optional parameter, but provides support for PKCE. This is useful when there is not a backend that can handle the final steps of the Authorization Code grant. This is known as a "public client". There aren't many cases of applications that don't have backends, but if you have something like a mobile application and you aren't able to leverage a server-side backend for OAuth, you must implement PKCE to protect your application from security issues. The security issues surrounding PKCE are out of the scope of this guide, but you can find numerous articles online about them. PKCE is also recommended by the [OAuth 2.1 draft](/articles/oauth/differences-between-oauth-2-oauth-2-1).
 * `code_challenge_method` - this is an optional parameter, but if you implement PKCE, you must specify how your PKCE `code_challenge` parameter was created. It can either be `plain` or `S256`. We never recommend using anything except `S256` which uses SHA-256 secure hashing for PKCE.
 * `nonce` - this is an optional parameter and is used for OpenID Connect. We don't go into much detail of OpenID Connect in this guide, but we will cover a few aspects including Id tokens and the `nonce` parameter. The `nonce` parameter will be included in the Id token that the OAuth server generates. We can verify that when we retrieve the Id token. This is discussed later.
@@ -104,7 +104,7 @@ Let's update our code with all of these values. While we don't actually need to 
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.oAuthVariables.mjs" lang="javascript" />
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.loginRoute.mjs" lang="javascript" />
 
-You'll notice that we have specified the `client_id`, which was likely provided to us by the OAuth server, the `redirect_uri`, which is part of our application, and a `scope` with the values `profile`, `offline_access`, and `openid` (space separated). These are all usually hardcoded values since they rarely change. The other values change each time we make a request and are generated in the controller.
+You'll notice that we have specified the `client_id`, which was likely provided to us by the OAuth server, the `redirect_uri`, which is part of our application, and a `scope` with the values `openid`, `email`, `profile`, and `offline_access` (space separated). These are all usually hardcoded values since they rarely change. The other values change each time we make a request and are generated in the controller.
 
 The `scope` parameter is used by the OAuth server to determine what authorization the application requests. There are a couple of standard values that are defined as part of OpenID Connect. These include `profile`, `offline_access` and `openid`. The OAuth specification does not define any standard scopes, but most OAuth servers support different values. Consult your OAuth server documentation to determine the scopes you'll need to provide.
 
@@ -152,7 +152,7 @@ In practice though, 99.999% of OAuth servers use a standard login page that coll
 
 #### Redirect and Retrieve the Tokens
 
-After the user has logged in, the OAuth server redirects the **browser** back to the application. The exact location of the redirect is controlled by the `redirect_uri` parameter we passed on the URL above. In our example, this location is `https://app.twgtl.com/oauth-callback`. When the OAuth server redirects the browser back to this location, it will add a few parameters to the URL. These are:
+After the user has logged in, the OAuth server redirects the **browser** back to the application. The exact location of the redirect is controlled by the `redirect_uri` parameter we passed on the URL above. In our example, this location is `http://localhost:3000/oauth-callback`. When the OAuth server redirects the browser back to this location, it will add a few parameters to the URL. These are:
 
 * `code` - this is the authorization code that the OAuth server created after the user was logged in. We'll exchange this code for tokens.
 * `state` - this is the same value of the `state` parameter we passed to the OAuth server. This is echoed back to the application so that the application can verify that the `code` came from the correct location.
@@ -160,14 +160,14 @@ After the user has logged in, the OAuth server redirects the **browser** back to
 OAuth servers can add additional parameters as needed, but these are the only ones defined in the specifications. A full redirect URL might look like this:
 
 ```html
-https://app.twgtl.com/oauth-callback?code=123456789&state=foobarbaz
+http://localhost:3000/oauth-callback?code=123456789&state=foobarbaz
 ```
 
 Remember that the browser is going to make an HTTP `GET` request to this URL. In order to securely complete the OAuth Authorization Code grant, you should write server-side code to handle the parameters on this URL. Doing so will allow you to securely exchange the authorization `code` parameter for tokens.
 
 Let's look at how a controller accomplishes this exchange.
 
-First, we will need to know the location of the OAuth server's Token endpoint. The OAuth server provides this endpoint which will validate the authorization `code` and exchange it for tokens. We use FusionAuth as our example OAuth server and it has a consistent location for the Token endpoint. (Other OAuth servers may have a different or varying location; consult your documentation.) In our example, that location is `https://login.twgtl.com/oauth2/token`.
+First, we will need to know the location of the OAuth server's Token endpoint. The OAuth server provides this endpoint which will validate the authorization `code` and exchange it for tokens. We use FusionAuth as our example OAuth server and it has a consistent location for the Token endpoint. (Other OAuth servers may have a different or varying location; consult your documentation.) In our example, that location is `http://localhost:9011/oauth2/token`.
 
 We will need to make an HTTP `POST` request to the Token endpoint using form encoded values for a number of parameters. Here are the parameters we need to send to the Token endpoint:
 
