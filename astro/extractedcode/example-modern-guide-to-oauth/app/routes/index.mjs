@@ -108,7 +108,7 @@ router.get('/oauth-callback', async (req, res, next) => {
     if (idToken) {
       let user = await common.parseJWT(idToken, nonce);
       if (!user) {
-        console.log('Nonce is bad. It should be ' + nonce + ' but was ' + idToken.nonce);
+        console.log('Nonce is bad. It should be ' + nonce + '.');
         return res.redirect(302, "/"); // Start over
       }
       // TODO store user object in localstorage?
@@ -120,8 +120,8 @@ router.get('/oauth-callback', async (req, res, next) => {
     handleTokens(accessToken, idToken, refreshToken, res);
   }
   catch (err) {
-    console.log("in error2");
-    console.error(JSON.stringify(err));
+    console.log(err);
+    return res.redirect(302, "/");
   }
 });
 // :snippet-end:

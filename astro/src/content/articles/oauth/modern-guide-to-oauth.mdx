@@ -583,6 +583,14 @@ And here's the `authorizationCheck` method
 <ExtractedCode src="example-modern-guide-to-oauth/common.snippet.authorizationCheck.mjs" lang="javascript" />
 <ExtractedCode src="example-modern-guide-to-oauth/common.snippet.parseJWT.mjs" lang="javascript" />
 
+##### Logging Out
+
+When the user is done, they can log out. The ToDo page has a logout link:
+
+<ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.logoutLink.html" />
+
+This calls a `/logout` route that clears the token cookies, destroys the server-side session, and sends the user to the OAuth server to end their session there as well.
+
 ##### Storing Tokens in the Session
 
 Next, let's look at the alternative implementation. We'll create a server-side session and store all of the tokens there. This method also writes a cookie back to the browser, but this cookie only stores the session id. Doing so allows our server-side code to look up the user's session during each request. Sessions are generally handled by the framework you use, so we won't go into many details here. You can read up more on server-side sessions on the web if you are interested.

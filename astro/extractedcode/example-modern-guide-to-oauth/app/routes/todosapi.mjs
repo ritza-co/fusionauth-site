@@ -11,7 +11,10 @@ router.get('/', async (req, res, next) => {
     const todos = common.getTodos();
     res.json(todos);
   }
-  catch (err) { console.log(err); }
+  catch (err) {
+    console.log(err);
+    return res.sendStatus(500);
+  }
 });
 // :snippet-end:
 
