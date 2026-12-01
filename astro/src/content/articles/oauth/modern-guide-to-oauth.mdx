@@ -768,10 +768,10 @@ router.post('/api/todo/complete/:id', async (req, res, next) => {
   // First, complete the ToDo by id
   const todo = todoService.complete(req.params.id, user);
 
-  sendWUPHF(todo.title, user.id);
+  sendWUPHF(todo.title, user.id, res);
 });
 
-async function sendWUPHF(title, userId) {
+async function sendWUPHF(title, userId, res) {
   const accessToken = await getAccessToken(); // Coming soon
 
   const body = { 'title': title, 'userId': userId }
@@ -798,7 +798,7 @@ const app = express();
 app.use(express.json());
 app.use(bearerToken());
 
-router.post('/send', async (req, res, next) => {
+app.post('/send', async (req, res, next) => {
   const accessAllowed = await verifyAccessToken(req); // Coming soon
   if (!accessAllowed) {
     res.sendStatus(403);
