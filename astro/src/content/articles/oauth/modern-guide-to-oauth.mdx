@@ -58,7 +58,7 @@ First, you'll need to determine the URL that starts the Authorization Code grant
 
 Let's say you are running FusionAuth and it is deployed to `https://login.twgtl.com`. In a real system that URL is fine, but if you want to test on your localhost with FusionAuth and without an HTTPS certificate, the URL for the OAuth authorize endpoint will be located at:
 
-```
+```html
 http://localhost:9011/oauth2/authorize
 ```
 
@@ -76,11 +76,6 @@ But, as we discussed above, this method is not generally used. Let's take a look
 
 Rather than point the anchor tag directly at the OAuth server, we'll point it at the TWGTL backend; let's use the path `/login`. To make everything work, we need to write code that handles the request for `/login` and redirects the browser to the OAuth server. Here's our updated anchor tag that points at the backend controller:
 
-```html
-<a href="http://localhost:9011/login">Login</a>
-```
-
-DYNAMIC - index.snippet.loginLink.html
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.loginLink.html" lang="html" />
 
 Next, we need to write the controller for `/login` in the application. Here's a JavaScript snippet using Express.js that accomplishes this:
@@ -106,31 +101,7 @@ This code immediately redirects the browser to the OAuth server. However, if you
 
 Let's update our code with all of these values. While we don't actually need to use PKCE for this guide, it doesn't hurt anything to add it.
 
-```javascript
-const clientId = '9b893c2a-4689-41f8-91e0-aecad306ecb6';
-const redirectURI = encodeURI('https://app.twgtl.com/oauth-callback');
-const scopes = encodeURIComponent('profile offline_access openid'); // give us the id_token and the refresh token, please
-
-router.get('/login', (req, res, next) => {
-  const state = generateAndSaveState(req, res);
-  const codeChallenge = generateAndSaveCodeChallenge(req, res);
-  const nonce = generateAndSaveNonce(req, res);
-  res.redirect(302,
-               'https://login.twgtl.com/oauth2/authorize?' +
-                 `client_id=${clientId}&` +
-                 `redirect_uri=${redirectURI}&` +
-                 `state=${state}&` +
-                 `response_type=code&` +
-                 `scope=${scopes}&` +
-                 `code_challenge=${codeChallenge}&` +
-                 `code_challenge_method=S256&` +
-                 `nonce=${nonce}`);
-});
-```
-
-DYNAMIC - index.snippet.oAuthVariables.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.oAuthVariables.mjs" lang="javascript" />
-DYNAMIC - index.snippet.loginRoute.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.loginRoute.mjs" lang="javascript" />
 
 You'll notice that we have specified the `client_id`, which was likely provided to us by the OAuth server, the `redirect_uri`, which is part of our application, and a `scope` with the values `profile`, `offline_access`, and `openid` (space separated). These are all usually hardcoded values since they rarely change. The other values change each time we make a request and are generated in the controller.
@@ -155,117 +126,18 @@ In order to properly implement the handling for the `state`, PKCE, and `nonce` p
 
 Let's cover both of these options. First, let's write the code for each of the `generate*` functions and store the values in a server-side session:
 
-```javascript
-const crypto = require('crypto');
-// ...
-// Helper method for Base 64 encoding that is URL safe
-function base64URLEncode(str) {
-  return str.toString('base64')
-    .replace(/\+/g, '-')
-    .replace(/\//g, '_')
-    .replace(/=/g, '');
-}
-
-function sha256(buffer) {
-  return crypto.createHash('sha256')
-    .update(buffer)
-    .digest();
-}
-
-function generateAndSaveState(req) {
-  const state = base64URLEncode(crypto.randomBytes(64));
-  req.session.oauthState = state;
-  return state;
-}
-
-function generateAndSaveCodeChallenge(req) {
-  const codeVerifier = base64URLEncode(crypto.randomBytes(64));
-  req.session.oauthCode = codeVerifier;
-  return base64URLEncode(sha256(codeVerifier));
-}
-
-function generateAndSaveNonce(req) {
-  const nonce = base64URLEncode(crypto.randomBytes(64));
-  req.session.oauthNonce = nonce;
-  return nonce;
-}
-// ...
-```
-
-DYNAMIC - snippets.snippet.generateSessionFunctions.js
 <ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.generateSessionFunctions.js" lang="javascript" />
 
 This code uses the `crypto` library to generate random bytes and converts those into URL safe strings. Each method stores the values created in the session. You also notice that in the `generateAndSaveCodeChallenge` we also hash the random string using the `sha256` function. This is how PKCE is implemented when the code verifier is saved in the session and the hashed version of it is sent as a parameter to the OAuth server.
 
 Here's the same code (minus the require and helper methods) modified to store each of these values in secure, HTTP only cookies:
 
-```javascript
-// ...
-function generateAndSaveState(req, res) {
-  const state = base64URLEncode(crypto.randomBytes(64));
-  res.cookie('oauth_state', state, {httpOnly: true, secure: true});
-  return state;
-}
-
-function generateAndSaveCodeChallenge(req, res) {
-  const codeVerifier = base64URLEncode(crypto.randomBytes(64));
-  res.cookie('oauth_code_verifier', codeVerifier, {httpOnly: true, secure: true});
-  return base64URLEncode(sha256(codeVerifier));
-}
-
-function generateAndSaveNonce(req, res) {
-  const nonce = base64URLEncode(crypto.randomBytes(64));
-  res.cookie('oauth_nonce', nonce, {httpOnly: true, secure: true});
-  return nonce;
-}
-// ...
-```
-
-DYNAMIC - snippets.snippet.generateCookieFunctions.js
 <ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.generateCookieFunctions.js" lang="javascript" />
 
 You might wonder if it is safe to store these values in cookies since cookies are sent back to the browser. We set each of these cookies to be both `httpOnly` and `secure`. These flags ensure that no malicious JavaScript code in the browser can read their values. If you want to secure this even further, you can also encrypt the values like this:
 
-```javascript
-// ...
-const password = 'setec-astronomy'
-const key = crypto.scryptSync(password, 'salt', 24);
-const iv = crypto.randomBytes(16);
-
-function encrypt(value) {
-  const cipher = crypto.createCipheriv('aes-192-cbc', key, iv);
-  let encrypted = cipher.update(value, 'utf8', 'hex');
-  encrypted += cipher.final('hex');
-  return encrypted + ':' + iv.toString('hex');
-}
-
-function generateAndSaveState(req, res) {
-  const state = base64URLEncode(crypto.randomBytes(64));
-  res.cookie('oauth_state', encrypt(state), {httpOnly: true, secure: true});
-  return state;
-}
-
-function generateAndSaveCodeChallenge(req, res) {
-  const codeVerifier = base64URLEncode(crypto.randomBytes(64));
-  res.cookie('oauth_code_verifier', encrypt(codeVerifier), {httpOnly: true, secure: true});
-  return base64URLEncode(sha256(codeVerifier));
-}
-
-function generateAndSaveNonce(req, res) {
-  const nonce = base64URLEncode(crypto.randomBytes(64));
-  res.cookie('oauth_nonce', encrypt(nonce), {httpOnly: true, secure: true});
-  return nonce;
-}
-// ...
-```
-
-DYNAMIC - index.snippet.cryptoVariables.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.cryptoVariables.mjs" lang="javascript" />
-
-DYNAMIC - index.snippet.encryptFunction.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.encryptFunction.mjs" lang="javascript" />
-
-DYNAMIC - index.snippet.generateStateFunctions.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.generateStateFunctions.mjs" lang="javascript" />
 
 Encryption is generally not needed, especially for the `state` and `nonce` parameters since those are sent as plaintext on the redirect anyways, but if you need ultimate security and want to use cookies, this is the best way to secure these values.
@@ -287,7 +159,7 @@ After the user has logged in, the OAuth server redirects the **browser** back to
 
 OAuth servers can add additional parameters as needed, but these are the only ones defined in the specifications. A full redirect URL might look like this:
 
-```
+```html
 https://app.twgtl.com/oauth-callback?code=123456789&state=foobarbaz
 ```
 
@@ -308,206 +180,21 @@ We will need to make an HTTP `POST` request to the Token endpoint using form enc
 
 Here's some JavaScript code that calls the Token endpoint using these parameters. It also verifies the `state` parameter is correct along with the `nonce` that should be present in the `id_token`. It also restores the saved `codeVerifier` and passes that to the Token endpoint to complete the PKCE process.
 
-```javascript
-// Dependencies
-const express = require('express');
-const crypto = require('crypto');
-const axios = require('axios');
-const FormData = require('form-data');
-const common = require('./common');
-const config = require('./config');
-
-// Route and OAuth variables
-const router = express.Router();
-const clientId = config.clientId;
-const clientSecret = config.clientSecret;
-const redirectURI = encodeURI('http://localhost:3000/oauth-callback');
-const scopes = encodeURIComponent('profile offline_access openid');
-
-// Crypto variables
-const password = 'setec-astronomy'
-const key = crypto.scryptSync(password, 'salt', 24);
-const iv = crypto.randomBytes(16);
-
-router.get('/oauth-callback', (req, res, next) => {
-  // Verify the state
-  const reqState = req.query.state;
-  const state = restoreState(req, res);
-  if (reqState !== state) {
-    res.redirect('/', 302); // Start over
-    return;
-  }
-
-  const code = req.query.code;
-  const codeVerifier = restoreCodeVerifier(req, res);
-  const nonce = restoreNonce(req, res);
-
-  // POST request to Token endpoint
-  const form = new FormData();
-  form.append('client_id', clientId);
-  form.append('client_secret', clientSecret)
-  form.append('code', code);
-  form.append('code_verifier', codeVerifier);
-  form.append('grant_type', 'authorization_code');
-  form.append('redirect_uri', redirectURI);
-  axios.post('https://login.twgtl.com/oauth2/token', form, { headers: form.getHeaders() })
-    .then((response) => {
-      const accessToken = response.data.access_token;
-      const idToken = response.data.id_token;
-      const refreshToken = response.data.refresh_token;
-
-      if (idToken) {
-        let user = common.parseJWT(idToken, nonce); // parses the JWT, extracts the none, compares the value expected with the value in the JWT.
-          if (!user) {
-            console.log('Nonce is bad. It should be ' + nonce + ' but was ' + idToken.nonce);
-            res.redirect(302,"/"); // Start over
-            return;
-          }
-      }
-
-
-      // Since the different OAuth modes handle the tokens differently, we are going to
-      // put a placeholder function here. We'll discuss this function in the following
-      // sections
-      handleTokens(accessToken, idToken, refreshToken, req, res);
-    }).catch((err) => {console.log("in error"); console.error(JSON.stringify(err));});
-});
-
-
-function restoreState(req) {
-  return req.session.oauthState; // Server-side session
-}
-
-function restoreCodeVerifier(req) {
-  return req.session.oauthCode; // Server-side session
-}
-
-function restoreNonce(req) {
-  return req.session.oauthNonce; // Server-side session
-}
-
-module.exports = app;
-```
-
-DYNAMIC - snippets.snippet.restoreSessionFunctions.js
 <ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.restoreSessionFunctions.js" lang="javascript" />
-
-DYNAMIC - index.snippet.oauthCallback.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.oauthCallback.mjs" lang="javascript" />
 
 `common.parseJWT` abstracts the JWT parsing and verification. It expects public keys to be published in JWKS format at a well known location, and verifies the audience, issuer and expiration, as well as the signature. This code can be used for access tokens, which do not have a `nonce`, and Id tokens, which do.
 
-```javascript
-const axios = require('axios');
-const FormData = require('form-data');
-const config = require('./config');
-const { promisify } = require('util');
-
-const common = {};
-
-const jwksUri = 'https://login.twgtl.com/.well-known/jwks.json';
-
-const jwt = require('jsonwebtoken');
-const jwksClient = require('jwks-rsa');
-const client = jwksClient({
-  strictSsl: true, // Default value
-  jwksUri: jwksUri,
-  requestHeaders: {}, // Optional
-  requestAgentOptions: {}, // Optional
-  timeout: 30000, // Defaults to 30s
-});
-
-common.parseJWT = async (unverifiedToken, nonce) => {
-  const parsedJWT = jwt.decode(unverifiedToken, {complete: true});
-  const getSigningKey = promisify(client.getSigningKey).bind(client);
-  let signingKey = await getSigningKey(parsedJWT.header.kid);
-  let publicKey = signingKey.getPublicKey();
-  try {
-    const token = jwt.verify(unverifiedToken, publicKey, { audience: config.clientId, issuer: config.issuer });
-    if (nonce) {
-      if (nonce !== token.nonce) {
-        console.log("nonce doesn't match "+nonce +", "+token.nonce);
-        return null;
-      }
-    }
-    return token;
-  } catch(err) {
-    console.log(err);
-    throw err;
-  }
-}
-
-// ...
-
-module.exports = common;
-```
-
-DYNAMIC - common.snippet.parseJWT.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/common.snippet.parseJWT.mjs" lang="javascript" />
 
 At this point, we are completely finished with OAuth. We've successfully exchanged the authorization code for tokens, which is the last step of the OAuth Authorization Code grant.
 
 Let's take a quick look at the 3 `restore` functions from above and how they are implemented for cookies and encrypted cookies. Here is how those functions would be implemented if we were storing the values in cookies:
 
-```javascript
-function restoreState(req, res) {
-  const value = req.cookies.oauth_state;
-  res.clearCookie('oauth_state');
-  return value;
-}
-
-function restoreCodeVerifier(req, res) {
-  const value = req.cookies.oauth_code_verifier;
-  res.clearCookie('oauth_code_verifier');
-  return value;
-}
-
-function restoreNonce(req, res) {
-  const value = req.cookies.oauth_nonce;
-  res.clearCookie('oauth_nonce');
-  return value;
-}
-```
-
-DYNAMIC - snippets.snippet.restoreCookieFunctions.js
 <ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.restoreCookieFunctions.js" lang="javascript" />
 
 And here is the code that decrypts the encrypted cookies:
 
-```javascript
-const password = 'setec-astronomy'
-const key = crypto.scryptSync(password, 'salt', 24);
-
-function decrypt(value) {
-  const parts = value.split(':');
-  const cipherText = parts[0];
-  const iv = Buffer.from(parts[1], 'hex');
-  const decipher = crypto.createDecipheriv('aes-192-cbc', key, iv);
-  let decrypted = decipher.update(cipherText, 'hex', 'utf8');
-  decrypted += decipher.final('utf8');
-  return decrypted;
-}
-
-function restoreState(req, res) {
-  const value = decrypt(req.cookies.oauth_state);
-  res.clearCookie('oauth_state');
-  return value;
-}
-
-function restoreCodeVerifier(req, res) {
-  const value = decrypt(req.cookies.oauth_code_verifier);
-  res.clearCookie('oauth_code_verifier');
-  return value;
-}
-
-function restoreNonce(req, res) {
-  const value = decrypt(req.cookies.oauth_nonce);
-  res.clearCookie('oauth_nonce');
-  return value;
-}
-```
-
-DYNAMIC - index.snippet.restoreFunctions.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.restoreFunctions.mjs" lang="javascript" />
 
 #### Tokens
@@ -562,32 +249,6 @@ Only the `active` claim is guaranteed to be included; the rest of these claims a
 
 Let's write a function that uses the Introspect endpoint to determine if the access token is still valid. This code uses FusionAuth's Introspect endpoint, which again is always at a well-defined location:
 
-```javascript
-async function (accessToken, clientId, expectedAud, expectedIss) {
-
-  const form = new FormData();
-  form.append('token', accessToken);
-  form.append('client_id', clientId); // FusionAuth requires this for authentication
-
-  try {
-    const response = await axios.post('https://login.twgtl.com/oauth2/introspect', form, { headers: form.getHeaders() });
-    if (response.status === 200) {
-      const data = response.data;
-      if (!data.active) {
-        return false; // if not active, we don't get any other claims
-      }
-      return expectedAud === data.aud && expectedIss === data.iss;
-    }
-  } catch (err) {
-    console.log(err);
-  }
-
-  return false;
-}
-```
-
-DYNAMIC - common.snippet.validateToken.mjs
-
 <ExtractedCode src="example-modern-guide-to-oauth/common.snippet.validateToken.mjs" lang="javascript" />
 
 This function makes a request to the Introspect endpoint and then parses the result, returning `true` or `false`. As you can see, you can't defer all token logic to the Introspect endpoint, however. The consumer of the access token should also validate the `aud` and `iss` claims are as expected, at a minimum. There may be other application specific validation required as well.
@@ -629,25 +290,6 @@ Not all of these claims will be present, however. What is returned depends on th
 
 Here's a function that we can use to retrieve a user object from the UserInfo endpoint. This is equivalent to parsing the `id_token` and looking at claims embedded there.
 
-```javascript
-
-async function (accessToken) {
-  const response = await axios.get('https://login.twgtl.com/oauth2/userinfo', { headers: { 'Authorization' : 'Bearer ' + accessToken } });
-  try {
-    if (response.status === 200) {
-      return response.data;
-    }
-
-    return null;
-  } catch (err) {
-    console.log(err);
-  }
-  return null;
-}
-```
-
-DYNAMIC - common.snippet.retrieveUser.mjs
-
 <ExtractedCode src="example-modern-guide-to-oauth/common.snippet.retrieveUser.mjs" lang="javascript" />
 
 #### Local Login and Registration With the Authorization Code Grant
@@ -669,19 +311,6 @@ Which of these methods is best depends on your requirements, but both work well 
 
 First, let's store the tokens as cookies in the browser and redirect the user to their ToDos:
 
-```javascript
-function handleTokens(accessToken, idToken, refreshToken, req, res) {
-  // Write the tokens as cookies
-  res.cookie('access_token', accessToken, {httpOnly: true, secure: true});
-  res.cookie('id_token', idToken); // Not httpOnly or secure
-  res.cookie('refresh_token', refreshToken, {httpOnly: true, secure: true});
-
-  // Redirect to the To-do list
-  res.redirect('/todos', 302);
-}
-```
-
-DYNAMIC - index.snippet.handleTokens.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.handleTokens.mjs" lang="javascript" />
 
 At this point, the application backend has redirected the browser to the user's ToDo list. It has also sent the access token, Id token, and refresh tokens back to the browser as cookies. The browser will now send these cookies to the backend each time it makes a request. These requests could be for JSON APIs or standard HTTP requests (i.e. `GET` or `POST`). The beauty of this solution is that our application knows the user is logged in because these cookies exist. We don't have to manage them at all since the browser does it all for us.
@@ -692,120 +321,19 @@ These cookies also act as our session. Once the cookies disappear or become inva
 
 This API retrieves the user's ToDos from the database. We'll then generate the user interface in browser side code.
 
-```javascript
-// include axios
-
-axios.get('/api/todos')
-  .then(function (response) {
-    buildUI(response.data);
-    buildClickHandler();
-  })
-  .catch(function(error) {
-    console.log(error);
-  });
-
-function buildUI(data) {
-  // build our UI based on the todos returned and the id_token
-}
-
-function buildClickHandler() {
-  // post to API when ToDo is done
-}
-```
-
-DYNAMIC - todos.snippet.fetchTodos.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.fetchTodos.mjs" lang="javascript" />
-
-DYNAMIC - todos.snippet.buildUI.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.buildUI.mjs" lang="javascript" />
-
-DYNAMIC - todos.snippet.buildClickHandler.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.buildClickHandler.mjs" lang="javascript" />
 
-> You may have noticed a distinct lack of any token sending code in the `axios.get` call. This is one of the strengths of the cookie approach. As long as we're calling APIs from the same domain, cookies are sent for free. If you need to send cookies to a different domain, make sure you check your CORS settings.
+> You may have noticed a distinct lack of any token sending code in the call to the server. This is one of the strengths of the cookie approach. As long as we're calling APIs from the same domain, cookies are sent for free. If you need to send cookies to a different domain, make sure you check your CORS settings.
 
 What does the server side API look like? Here's the route that handles `/api/todos`:
 
-```javascript
-// Dependencies
-const express = require('express');
-const common = require('./common');
-const config = require('./config');
-const axios = require('axios');
-
-// Router & constants
-const router = express.Router();
-
-router.get('/', (req, res, next) => {
-  common.authorizationCheck(req, res).then((authorized) => {
-    if (!authorized) {
-      res.sendStatus(403);
-      return;
-    }
-
-    const todos = common.getTodos();
-    res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify(todos));
-  }).catch((err) => {
-    console.log(err);
-  });
-});
-
-module.exports = router;
-```
-
-DYNAMIC - todosapi.snippet.getTodosRoute.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/todosapi.snippet.getTodosRoute.mjs" lang="javascript" />
 
 And here's the `authorizationCheck` method
 
-```javascript
-
-const axios = require('axios');
-const FormData = require('form-data');
-const config = require('./config');
-const { promisify } = require('util');
-
-common.authorizationCheck = async (req, res) => {
-  const accessToken = req.cookies.access_token;
-  if (!accessToken) {
-    return false;
-  }
-  try {
-    let jwt = await common.parseJWT(accessToken);
-    return true;
-  } catch (err) {
-    console.log(err);
-    return false;
-  }
-}
-
-common.parseJWT = async (unverifiedToken, nonce) => {
-  const parsedJWT = jwt.decode(unverifiedToken, {complete: true});
-  const getSigningKey = promisify(client.getSigningKey).bind(client);
-  let signingKey = await getSigningKey(parsedJWT.header.kid);
-  let publicKey = signingKey.getPublicKey();
-  try {
-    const token = jwt.verify(unverifiedToken, publicKey, { audience: config.clientId, issuer: config.issuer });
-    if (nonce) {
-      if (nonce !== token.nonce) {
-        console.log("nonce doesn't match "+nonce +", "+token.nonce);
-        return null;
-      }
-    }
-    return token;
-  } catch(err) {
-    console.log(err);
-    throw err;
-  }
-}
-module.exports = common;
-```
-
-DYNAMIC - common.snippet.authorizationCheck.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/common.snippet.authorizationCheck.mjs" lang="javascript" />
-
-DYNAMIC - common.snippet.parseJWT.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/common.snippet.parseJWT.mjs" lang="javascript" />
 
 ##### Storing Tokens in the Session
@@ -814,45 +342,12 @@ Next, let's look at the alternative implementation. We'll create a server-side s
 
 Here's code that creates a server-side session and redirects the user to their ToDo list:
 
-```javascript
-var expressSession = require('express-session');
-app.use(expressSession({resave: false, saveUninitialized: false, secret: 'setec-astronomy'}));
-
-function handleTokens(accessToken, idToken, refreshToken, req, res) {
-  // Store the tokens in the session
-  req.session.accessToken = accessToken;
-  req.session.idToken = idToken;
-  req.session.refreshToken = refreshToken;
-
-  // Redirect to the To-do list
-  res.redirect('/todos', 302);
-}
-```
-
-DYNAMIC - snippets.snippet.handleTokensSession.js
 <ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.handleTokensSession.js" lang="javascript" />
 
 This code stores the tokens in the server-side session and redirects the user. Now, each time the browser makes a request to the TWGTL backend, the server side code can access tokens from the session.
 
 Let's update our API code from above to use the server side sessions instead of the cookies:
 
-```javascript
-common.authorizationCheck = async (req, res) => {
-  const accessToken = req.session.accessToken;
-  if (!accessToken) {
-    return false;
-  }
-  try {
-    let jwt = await common.parseJWT(accessToken);
-    return true;
-  } catch (err) {
-    console.log(err);
-    return false;
-  }
-}
-```
-
-DYNAMIC - snippets.snippet.authorizationCheckSession.js
 <ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.authorizationCheckSession.js" lang="javascript" />
 
 > The only difference in this code is how we get the access token. Above the cookies provided it, and here the session does. Everything else is exactly the same.
@@ -863,116 +358,16 @@ Finally, we need to update our code to handle refreshing the access token. The c
 
 Here's the updated browser code. We assume the tokens are stored in cookies here. `buildAttemptRefresh` is a function that returns an error handling function. We use this construct so we can attempt a refresh any time we call the API. The `after` function is what will be called if the refresh attempt is successful. If the refresh attempt fails, we send the user back to the home page for reauthentication.
 
-```javascript
-const buildAttemptRefresh = function(after) {
-  return (error) => {
-    axios.post('/refresh', {})
-    .then(function (response) {
-      after();
-    })
-    .catch(function (error) {
-      console.log("unable to refresh tokens");
-      console.log(error);
-      window.location.href="/";
-    });
-  };
-}
-
-// extract this to a function so we can pass it in as the 'after' parameter
-const getTodos = function() {
-  axios.get('/api/todos')
-    .then(function (response) {
-      buildUI(response.data);
-      buildClickHandler();
-    })
-    .catch(console.log);
-}
-
-axios.get('/api/todos')
-  .then(function (response) {
-    buildUI(response.data);
-    buildClickHandler();
-  })
-  .catch(buildAttemptRefresh(getTodos));
-
-function buildUI(data) {
-  // build our UI based on the todos
-}
-
-function buildClickHandler() {
-  // post to API when ToDo is done
-}
-```
-
-DYNAMIC - todos.snippet.buildAttemptRefresh.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/todos.snippet.buildAttemptRefresh.mjs" lang="javascript" />
 
 Since the `refresh_token` is an `HttpOnly` cookie, JavaScript can't call a refresh endpoint to get a new access token. Our client side JavaScript would have to have access to the refresh token value to do so, but we don't allow that because of cross site scripting concerns. Instead, the client calls a server-side route, which will then try to refresh the tokens using the cookie value; it has access to that value. After that, the server will send down the new values as cookies, and the browser code can retry the API calls.
 
 Here's the `refresh` server side route, which accesses the refresh token and tries to, well, refresh the access and Id tokens.
 
-```javascript
-
-router.post('/refresh', async (req, res, next) => {
-  const refreshToken = req.cookies.refresh_token;
-  if (!refreshToken) {
-    res.sendStatus(403);
-    return;
-  }
-  try {
-    const refreshedTokens = await common.refreshJWTs(refreshToken);
-
-    const newAccessToken = refreshedTokens.accessToken;
-    const newIdToken = refreshedTokens.idToken;
-
-    // update our cookies
-    console.log("updating our cookies");
-    res.cookie('access_token', newAccessToken, {httpOnly: true, secure: true});
-    res.cookie('id_token', newIdToken); // Not httpOnly or secure
-    res.sendStatus(200);
-    return;
-  } catch (error) {
-    console.log("unable to refresh");
-    res.sendStatus(403);
-    return;
-  }
-
-});
-
-module.exports = router;
-```
-
-DYNAMIC - index.snippet.refreshRoute.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/index.snippet.refreshRoute.mjs" lang="javascript" />
 
 Here's the `refreshJWT` code which actually performs the token refresh:
 
-```javascript
-common.refreshJWTs = async (refreshToken) => {
-  console.log("refreshing.");
-  // POST refresh request to Token endpoint
-  const form = new FormData();
-  form.append('client_id', clientId);
-  form.append('grant_type', 'refresh_token');
-  form.append('refresh_token', refreshToken);
-  const authValue = 'Basic ' + Buffer.from(clientId +":"+clientSecret).toString('base64');
-  const response = await axios.post('https://login.twgtl.com/oauth2/token', form, {
-    headers: {
-      'Authorization' : authValue,
-      ...form.getHeaders()
-    }
-  });
-
-  const accessToken = response.data.access_token;
-  const idToken = response.data.id_token;
-  const refreshedTokens = {};
-  refreshedTokens.accessToken = accessToken;
-  refreshedTokens.idToken = idToken;
-  return refreshedTokens;
-}
-```
-
-DYNAMIC - common.snippet.refreshJWTs.mjs
 <ExtractedCode src="example-modern-guide-to-oauth/common.snippet.refreshJWTs.mjs" lang="javascript" />
 
 By default, FusionAuth requires authenticated requests to the refresh token endpoint. In this case, the `authValue` string is a correctly formatted authentication request. Your OAuth server may have different requirements, so check your documentation.
@@ -985,38 +380,6 @@ In the previous section we covered the **Local login and registration** process 
 
 In most cases, the third-party OAuth server acts in the same way as our local OAuth server. In the end, the result is that we receive tokens that we can use to make API calls to the third party. Let's update our `handleTokens` code to call a fictitious API to retrieve the user's friend list from the third party. Here we use sessions to store the access token and other tokens.
 
-```javascript
-const axios = require('axios');
-const FormData = require('form-data');
-var expressSession = require('express-session');
-app.use(expressSession({resave: false, saveUninitialized: false, secret: 'setec-astronomy'}));
-
-// ...
-
-function handleTokens(accessToken, idToken, refreshToken, req, res) {
-  // Store the tokens in the session
-  req.session.accessToken = accessToken;
-  req.session.idToken = idToken;
-  req.session.refreshToken = refreshToken;
-
-  // Call the third-party API
-  axios.post('https://api.third-party-provider.com/profile/friends', form, { headers: { 'Authorization' : 'Bearer '+accessToken } })
-    .then((response) => {
-      if (response.status == 200) {
-        const json = JSON.parse(response.data);
-        req.session.friends = json.friends;
-
-        // Optionally store the friends list in our database
-        storeFriends(req, json.friends);
-      }
-    });
-
-  // Redirect to the To-do list
-  res.redirect('/todos', 302);
-}
-```
-
-DYNAMIC - snippets.snippet.handleTokensThirdParty.js
 <ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.handleTokensThirdParty.js" lang="javascript" />
 
 This is an example of using the access token we received from the third-party OAuth server to call an API.
@@ -1039,60 +402,10 @@ In our example, we wanted to leverage the WUPHF API to send a WUPHF when the use
 
 First, let's update the `handleTokens` function to store the tokens in the database:
 
-```javascript
-function handleTokens(accessToken, idToken, refreshToken, req, res) {
-  // ...
-
-  // Save the tokens to the database
-  storeTokens(accessToken, refreshToken);
-
-  // ...
-}
-```
-
-DYNAMIC - snippets.snippet.handleTokensDatabase.js
 <ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.handleTokensDatabase.js" lang="javascript" />
 
 Now the tokens are safely stored in our database, we can retrieve them in our ToDo completion API endpoint and send the WUPHF. Here is some pseudo-code that implements this feature:
 
-```javascript
-const axios = require('axios');
-
-// This is invoked like: https://app.twgtl.com/api/todos/complete/42
-router.post('/api/todos/complete/:id', function(req, res, next) {
-  common.authorizationCheck(req, res).then((authorized) => {
-    if (!authorized) {
-      res.sendStatus(403);
-      return;
-    }
-
-    // First, complete the ToDo by id
-    const idToUpdate = parseInt(req.params.id);
-    common.completeTodo(idToUpdate);
-
-    // Next, load the access and refresh token from the database
-    const wuphfTokens = loadWUPHFTokens(user);
-
-    // Finally, call the API
-    axios.post('https://api.getwuphf.com/send', {}, {
-          headers: {
-            auth: { 'bearer': wuphfTokens.accessToken, 'refresh': wuphfTokens.refreshToken }
-          }
-        }).then((response) => {
-          // check for status, log if not 200
-        }
-      );
-    });
-
-    // return all the todos
-    const todos = common.getTodos();
-    res.setHeader('Content-Type', 'application/json');
-    res.end(JSON.stringify(todos));
-  });
-});
-```
-
-DYNAMIC - snippets.snippet.sendWuphf.js
 <ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.sendWuphf.js" lang="javascript" />
 
 This code is just an example of how we might leverage the access and refresh tokens to call third-party APIs on behalf of the user. While this was a synchronous call, the code could also post asynchronously. For example, you could add a TWGTL feature to post all of the day's accomplishments to WUPHF every night, and the user would not have to be present, since the tokens are in the database.
@@ -1201,36 +514,6 @@ Let's rework our TWGTL application to use the Client Credentials grant in order 
 Let's update our code to move the WUPHF call into a separate service:
 
 ```javascript
-router.post('/api/todo/complete/:id', function(req, res, next) {
-  // Verify the user is logged in
-  const user = authorizeUser(req);
-
-  // First, complete the ToDo by id
-  const todo = todoService.complete(req.params.id, user);
-
-  sendWUPHF(todo.title, user.id);
-});
-
-function sendWUPHF(title, userId) {
-  const accessToken = getAccessToken(); // Coming soon
-
-  const body = { 'title': title, 'userId': userId }
-  axios.post('https://wuphf-microservice.twgtl.com/send', body, {
-        headers: {
-          auth: { 'bearer': accessToken }
-        }
-  }).then((response) => {
-        res.sendStatus(200);
-  }).catch((err) => {
-        console.log(err);
-        res.sendStatus(500);
-  });
-});
-```
-
-DYNAMIC
-
-```javascript
 router.post('/api/todo/complete/:id', async (req, res, next) => {
   // Verify the user is logged in
   const user = authorizeUser(req);
@@ -1256,46 +539,6 @@ async function sendWUPHF(title, userId) {
 ```
 
 Here is the WUPHF microservice code that receives the access token and title of the WUPHF and sends it out:
-
-```javascript
-const express = require('express');
-const router = express.Router();
-const bearerToken = require('express-bearer-token');
-const request = require('request');
-const clientId = '9b893c2a-4689-41f8-91e0-aecad306ecb6';
-const clientSecret = 'setec-astronomy';
-
-var app = express();
-
-app.use(express.json());
-app.use(bearerToken());
-app.use(express.urlencoded({extended: false}));
-
-router.post('/send', function(req, res, next) {
-  const accessAllowed = verifyAccessToken(req); // Coming soon
-  if (!accessAllowed) {
-    res.sendStatus(403);
-    return;
-  }
-
-  // Load the access and refresh token from the database (based on the userId)
-  const wuphfTokens = loadWUPHFTokens(req.data.userId);
-
-  // Finally, call the API
-  axios.post('https://api.getwuphf.com/send', {message: 'I just did a thing: '+req.data.title}, {
-    headers: {
-      auth: { 'bearer': wuphfTokens.accessToken, 'refresh': wuphfTokens.refreshToken }
-    }
-  }).then((response) => {
-    res.sendStatus(200);
-  }).catch((err) => {
-    console.log(err);
-    res.sendStatus(500);
-  });
-});
-```
-
-DYNAMIC
 
 ```javascript
 import express from 'express';
@@ -1339,28 +582,6 @@ Here's the code that generates the access token using the Client Credentials gra
 const clientId = '82e0135d-a970-4286-b663-2147c17589fd';
 const clientSecret = 'setec-astronomy';
 
-function getAccessToken() {
-  // POST request to Token endpoint
-  const form = new FormData();
-  form.append('client_id', clientId);
-  form.append('client_secret', clientSecret)
-  form.append('grant_type', 'client_credentials');
-  axios.post('https://login.twgtl.com/oauth2/token', form, { headers: form.getHeaders() })
-    .then((response) => {
-      return response.data.access_token;
-    }).catch((err) => {
-      console.log(err);
-      return null;
-    });
-}
-```
-
-DYNAMIC
-
-```javascript
-const clientId = '82e0135d-a970-4286-b663-2147c17589fd';
-const clientSecret = 'setec-astronomy';
-
 async function getAccessToken() {
   // POST request to Token endpoint
   const form = new FormData();
@@ -1379,28 +600,6 @@ async function getAccessToken() {
 ```
 
 In order to verify the access token in the WUPHF microservice, we will use the Introspect endpoint. As discussed above, the Introspect endpoint takes an access token, verifies it, and then returns any claims associated with the access token. In our case, we only use this endpoint to ensure the access token is valid. Here is the code that verifies the access token:
-
-```javascript
-const axios = require('axios');
-const FormData = require('form-data');
-
-function verifyAccessToken(req) {
-  const form = new FormData();
-  form.append('token', accessToken);
-  form.append('client_id', clientId);
-  try {
-    const response = await axios.post('https://login.twgtl.com/oauth2/introspect', form, { headers: form.getHeaders() });
-    if (response.status === 200) {
-      return response.data.active;
-    }
-  } catch (err) {
-    console.log(err);
-    return false;
-  }
-}
-```
-
-DYNAMIC
 
 ```javascript
 async function verifyAccessToken(req) {
