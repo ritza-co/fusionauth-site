@@ -104,7 +104,7 @@ That's it. The user feels like they are registering and logging into TWGTL direc
 
 #### An Aside About This Mode and Mobile Applications
 
-The details of this mode has implications for the security best practices recommended by some of the standards bodies. In particular, the [OAuth 2.0 for Native Apps](https://tools.ietf.org/html/rfc8252) Best Current Practices (BCP) recommends against using a webview:
+The details of this mode have implications for the security best practices recommended by some of the standards bodies. In particular, the [OAuth 2.0 for Native Apps](https://tools.ietf.org/html/rfc8252) Best Current Practices (BCP) recommends against using a webview:
 
 > This best current practice requires that native apps MUST NOT use embedded user-agents to perform authorization requests...
 
@@ -276,7 +276,7 @@ These are the core grants, but there are others that have been standardized over
 
 ### Authorization Code Grant
 
-This is the most common OAuth grant and also the most secure when a user is involved. It relies on a user interacting with a browser (Chrome, Firefox, Safari, etc.) in order to handle OAuth modes 1 through 6 above. This grant requires the interaction of a user, so it isn't usable for the **Machine-to-machine authorization** mode. All of the interactive modes we covered above involve the same parties and UI, except when a "permission grant screen" is displayed.
+This is the most common OAuth grant and also the most secure when a user is involved. It relies on a user interacting with a browser (Chrome, Firefox, Safari, etc.) in order to handle the six user-facing OAuth modes above. This grant requires the interaction of a user, so it isn't usable for the **Machine-to-machine authorization** or **Device login and registration** modes. All of the interactive modes we covered above involve the same parties and UI, except when a "permission grant screen" is displayed.
 
 A few terms we need to define before we dive into this grant.
 
@@ -353,7 +353,7 @@ Let's update our code with all of these values. While we don't actually need to 
 
 You'll notice that we have specified the `client_id`, which was likely provided to us by the OAuth server, the `redirect_uri`, which is part of our application, and a `scope` with the values `openid`, `email`, `profile`, and `offline_access` (space separated). These are all usually hardcoded values since they rarely change. The other values change each time we make a request and are generated in the controller.
 
-The `scope` parameter is used by the OAuth server to determine what authorization the application requests. There are a couple of standard values that are defined as part of OpenID Connect. These include `profile`, `offline_access` and `openid`. The OAuth specification does not define any standard scopes, but most OAuth servers support different values. Consult your OAuth server documentation to determine the scopes you'll need to provide.
+The `scope` parameter is used by the OAuth server to determine what authorization the application requests. There are a couple of standard values that are defined as part of OpenID Connect. These include `profile`, `offline_access`, and `openid`. The OAuth specification does not define any standard scopes, but most OAuth servers support different values. Consult your OAuth server documentation to determine the scopes you'll need to provide.
 
 Here are definitions of the standard scopes in the OpenID Connect specification:
 
@@ -547,7 +547,7 @@ Now that we have covered the Authorization Code grant in detail, let's look at n
 
 If you implement the **Local login and registration** mode, then your application uses OAuth to log users in. This means that after the OAuth workflow is complete, the user should be logged in and the browser should be redirected to your application or the native app should have user information and render the appropriate views.
 
-For our example TWGTL application, we want to send the user to their ToDo list after they have logged in. In order to log the user in to the TWGTL application, we need to create a session of some sort for them. Similar to the `state` and other values discussed above, are two ways to handle this:
+For our example TWGTL application, we want to send the user to their ToDo list after they have logged in. In order to log the user in to the TWGTL application, we need to create a session of some sort for them. Similar to the `state` and other values discussed above, there are two ways to handle this:
 
 * Cookies
 * Server-side sessions
@@ -659,7 +659,7 @@ First, let's update the `handleTokens` function to store the tokens in the datab
 
 <ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.handleTokensDatabase.js" lang="javascript" />
 
-Now the tokens are safely stored in our database, we can retrieve them in our ToDo completion API endpoint and send the WUPHF. Here is an example that implements this feature:
+Now that the tokens are safely stored in our database, we can retrieve them in our ToDo completion API endpoint and send the WUPHF. Here is an example that implements this feature:
 
 <ExtractedCode src="example-modern-guide-to-oauth/snippets.snippet.sendWuphf.js" lang="javascript" />
 
@@ -741,7 +741,6 @@ There are two main issues with this approach:
 1. This grant does not support any of the auxiliary security features that your OAuth server may provide such as:
 * Multi-factor authentication
 * Password resets
-* Device grants
 * Registration
 * Email and account verification
 * Passwordless login
@@ -762,7 +761,7 @@ The Client Credentials grant leverages the Token endpoint of the OAuth server an
 * `client_secret` - this is a secret key that is provided by the OAuth server. This should never be made public and should only ever be stored on the source application server.
 * `grant_type` - this is always the value `client_credentials` to let the OAuth server know we use the Client Credentials grant.
 
-You can send the `client_id` and `client_secret` in the request body or you can send them in using Basic access authorization in the `Authorization` header. We'll send them in the body below to keep things consistent with the code from the Authorization Code grant above.
+You can send the `client_id` and `client_secret` in the request body or you can send them using Basic access authorization in the `Authorization` header. We'll send them in the body below to keep things consistent with the code from the Authorization Code grant above.
 
 Let's rework our TWGTL application to use the Client Credentials grant in order to support two different backends making API calls to each other. If you recall from above, our code that completed a TWGTL ToDo item also sent out a WUPHF. This was all inline but could have been separated out into different backends or microservices. I hear microservices are hot right now.
 
@@ -893,7 +892,7 @@ OAuth1 was written based on Flickr's authorization API and Google's AuthSub. How
 
 This led to significant differences between the two versions, including:
 
-* OAuth2 support for six grants compared to three in the first version.
+* OAuth2 support for four grants compared to three in the first version.
 * Signatures are less complicated in OAuth2.
 * Access tokens have a short life in OAuth2. This causes some issues mitigated by the concept of [refresh tokens](https://datatracker.ietf.org/doc/html/rfc6749#page-47).
 * The terminology differs.
@@ -948,7 +947,7 @@ sequenceDiagram
     pw ->> browser: Redirect to Pinterest
     browser ->> photos: Request photos
     photos ->> browser: Who are you? Redirect to User Login
-    browser ->> auth: Send the login form
+    browser ->> auth: Request the login form
     auth ->> browser: Here is the login form
     browser ->> auth: Present user's credentials
     auth ->> browser: What scopes does the <br/>user want to grant?
@@ -971,7 +970,7 @@ A few bits of jargon:
 
 Here are the steps:
 
-1. The Printing Website (the Client and a third party app, unconnected to Pinterest) redirects the user to the Pinterest Photo Service (which is the Resource Server, as it has access to the images the user is trying to print). This is the authorization request.
+1. The Printing Website (the Client and a third party app, unconnected to Pinterest) sends the user to Pinterest to request the photos. Since the user is not logged in, the Pinterest Photo Service (which is the Resource Server, as it has access to the images the user is trying to print) redirects the user to the Pinterest Login Service (the Authorization Server). This redirect is the authorization request.
 2. The user logs in (since Pinterest needs to know who they are) to the Pinterest Login Service (also called an Authorization Server).
 3. As part of the login process, the Authorization Server asks the user to give access to a third-party application.
 4. If the user agrees and grants permissions the printing website asks for, the Authorization Server endpoint sends an authorization code to the Printing Website to an endpoint. This endpoint is often called a redirect URI or a callback URL.
@@ -1034,5 +1033,3 @@ Compare that to a homegrown authorization protocol, which has none of these adva
 We hope this guide has been a useful overview of the real-world uses of OAuth 2.0 and provided insights into implementation and the future of the OAuth protocol. Again, you can view working [code in this guide in the accompanying GitHub repository](https://github.com/FusionAuth/fusionauth-example-modern-guide-to-oauth).
 
 If you notice any issues, bugs, or typos in the Modern Guide to OAuth, please submit a GitHub issue or pull request on [this repository](https://github.com/FusionAuth/fusionauth-site).
-
-Thanks for reading and happy coding!
