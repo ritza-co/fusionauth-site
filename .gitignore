@@ -2,6 +2,7 @@
 .env*
 !astro/extractedcode/**/.env
 astro/.screenshot-diffs
+astro/.astro/
 .sass-cache
 _site
 build
