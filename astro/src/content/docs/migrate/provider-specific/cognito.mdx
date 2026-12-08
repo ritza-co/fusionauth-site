@@ -254,11 +254,15 @@ The `processUserJSON` function transforms the above into a FusionAuth-compatible
 
 <JSON title="Sample Successful Login JSON" src="users/login-migrated-response.json" />
 
-After you update the custom Lambda logic, deploy the AWS Lambda. The Lambda communicates over HTTP and requires an API Gateway.
+After you update the custom Lambda logic, deploy the AWS Lambda. The Lambda communicates over HTTP. Expose it with a Lambda Function URL.
 
 #### Deploying the AWS Lambda
 
-You have a number of options here. It's simplest to deploy with [CloudFormation](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/Welcome.html), but pick the option that works best for you.
+##### Function URL
+
+The simplest option is a [Lambda Function URL](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html). Open Lambda and choose <Breadcrumb>Create a Web Function</Breadcrumb>. Select the `nodejs26.x` runtime, paste the function code from above, set endpoint authentication to `NONE`, and create the function. The code checks the `Authorization` header itself, so no AWS-level auth is needed. Copy the Function URL for the Connector and for the curl test below. The handler accepts the Function URL event shape.
+
+For a gateway with throttling or access controls, use one of the options below instead.
 
 ##### CloudFormation
 
@@ -291,8 +295,6 @@ To set up the Lambda with the AWS CDK, use [this example project](https://github
 
 For more information, see [an introduction to the CDK](https://docs.aws.amazon.com/cdk/latest/guide/getting_started.html).
 
-{/*  TODO you can apparently call lambdas directly via a URL now? https://twitter.com/0xdabbad00/status/1461785704212709379 */}
-
 Next, proceed to [Testing the Deployed API](#testing-the-deployed-api).
 
 ##### Deploy in Your Environment With Your Tools
@@ -303,7 +305,7 @@ For more information, see the [AWS documentation about setting up an API gateway
 
 #### Testing the Deployed API
 
-After you deploy the API backed by the custom AWS Lambda, the URL looks similar to this: `https://j2xbdwi6hf.execute-api.us-east-2.amazonaws.com/prod/`.
+After you deploy, the function has an HTTPS URL. A Function URL looks similar to this: `https://<id>.lambda-url.eu-north-1.on.aws/`. A gateway URL looks similar to this: `https://j2xbdwi6hf.execute-api.us-east-2.amazonaws.com/prod/`.
 
 Test the login process with the Lambda. Use curl and a known username and password:
 

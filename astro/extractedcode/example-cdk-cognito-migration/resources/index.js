@@ -1,8 +1,8 @@
 const { CognitoIdentityProviderClient, InitiateAuthCommand, GetUserCommand } = require("@aws-sdk/client-cognito-identity-provider");
 
-const clientId = "1r4gcuhj4f127iuhoiov9234tm";
-const region = "us-east-2";
-const fusionAuthApplicationId = "85a03867-dccf-4882-adde-1a79aeec50df";
+const clientId = "75hqh9ekgoa5n04a24lqhb1khs";
+const region = "eu-north-1";
+const fusionAuthApplicationId = "25c9d123-8a79-4edd-9f76-8dd9c806b0f3";
 const authorizationHeaderValue = "2687EE95-AF19-4CE6-A8BD-963139DED32E"; // make this a random value
 
 const cognito = new CognitoIdentityProviderClient({ region });
@@ -61,15 +61,18 @@ function processUserJSON(json) {
 
 exports.handler = async function(event, context) {
     try {
-        const headers = event.headers;
-        if (headers["Authorization"] !== authorizationHeaderValue) {
+        const headers = event.headers || {};
+        const authorization = headers["Authorization"] || headers["authorization"];
+        if (authorization !== authorizationHeaderValue) {
             return { statusCode: 401, headers: {}, body: ""};
         }
 
-        const method = event.httpMethod;
+        const method = event.httpMethod || (event.requestContext && event.requestContext.http && event.requestContext.http.method);
+        const path = event.path || event.rawPath || "/";
         // Get name, if present
-        if (method === "POST" && event.path === "/") {
-            const incomingBody = JSON.parse(event.body);
+        if (method === "POST" && path === "/") {
+            const rawBody = event.isBase64Encoded ? Buffer.from(event.body, "base64").toString() : event.body;
+            const incomingBody = JSON.parse(rawBody);
             if (incomingBody.loginId && incomingBody.password) {
                 const res = await cognito.send(new InitiateAuthCommand({
                     AuthFlow: 'USER_PASSWORD_AUTH',
