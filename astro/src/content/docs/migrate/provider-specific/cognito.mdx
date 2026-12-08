@@ -144,10 +144,8 @@ FusionAuth Connectors send user credentials to Cognito for authentication. Secur
 
 In this guide, all communication uses TLS and the Lambda requires a specific `Authorization` header value. Add extra security layers, such as:
 
-* Rotating the header periodically.
-* Requiring a client certificate.
-* [Locking down the API gateway](https://aws.amazon.com/premiumsupport/knowledge-center/api-gateway-resource-policy-access/) to allow access only from FusionAuth IP addresses.
-* Running FusionAuth in the same VPC as the Lambda and [using a VPC endpoint](https://docs.aws.amazon.com/lambda/latest/dg/configuration-vpc-endpoints.html).
+* Rotate the header periodically, and use a long random value.
+* Put CloudFront with [AWS WAF](https://docs.aws.amazon.com/waf/latest/developerguide/) in front of the Function URL to allow access only from FusionAuth IP addresses.
 </Aside>
 
 
@@ -174,7 +172,7 @@ Record the client Id, a value like `5pmi4ct0o4n6ulqj7vlnkm6nhh`. Note the AWS re
 
 ![Finding the app client Id.](/img/docs/lifecycle/migrate-users/provider-specific/cognito/cognito-app-client-list.png)
 
-Next, set up a Lambda with an API Gateway to receive login requests from FusionAuth. The Lambda passes credentials to Cognito and, on successful authentication, returns a FusionAuth-compatible JSON object.
+Next, create a Lambda Web Function to receive login requests from FusionAuth. The Lambda passes credentials to Cognito and, on successful authentication, returns a FusionAuth-compatible JSON object.
 
 #### Configuring the AWS Lambda
 
@@ -262,11 +260,9 @@ After you update the custom Lambda logic, deploy the AWS Lambda. The Lambda comm
 
 The simplest option is a [Lambda Function URL](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html). Open Lambda and choose <Breadcrumb>Create a Web Function</Breadcrumb>. Select the `nodejs26.x` runtime, paste the function code from above, set endpoint authentication to `NONE`, and create the function. The code checks the `Authorization` header itself, so no AWS-level auth is needed. Copy the Function URL for the Connector and for the curl test below. The handler accepts the Function URL event shape.
 
-For a gateway with throttling or access controls, use one of the options below instead.
-
 ##### CloudFormation
 
-Below is a sample template that sets up an API gateway to forward POSTs to the AWS Lambda. The Lambda function definition follows the [limits in the AWS documentation](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-properties-lambda-function-code.html) for the `ZipFile` property.
+Below is a sample template that creates the AWS Lambda with a Function URL. The Lambda function definition follows the [limits in the AWS documentation](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-properties-lambda-function-code.html) for the `ZipFile` property.
 
 Note the very long line that contains the AWS Lambda code.
 
@@ -287,31 +283,23 @@ Update the template and replace the line after `ZipFile: |` with minified JavaSc
           # REPLACE THIS LINE
 ```
 
-Next, create this stack like any other CloudFormation stack. Skip to [Testing the Deployed API](#testing-the-deployed-api).
-
-##### AWS CDK
-
-To set up the Lambda with the AWS CDK, use [this example project](https://github.com/FusionAuth/fusionauth-example-cdk-cognito-migration).
-
-For more information, see [an introduction to the CDK](https://docs.aws.amazon.com/cdk/latest/guide/getting_started.html).
-
-Next, proceed to [Testing the Deployed API](#testing-the-deployed-api).
+Next, create this stack like any other CloudFormation stack. Copy the `functionUrl` output for the Connector. Skip to [Testing the Deployed API](#testing-the-deployed-api).
 
 ##### Deploy in Your Environment With Your Tools
 
-If you already have an API gateway or want to build the environment from scratch, deploy the Lambda code in any manner you choose. The Lambda needs no special permissions except CloudWatch logs for logging. When you deploy this infrastructure, allow only `POST` requests to the Lambda code.
+If you want to build the environment from scratch, deploy the Lambda code in any manner you choose and expose it with a Function URL. The Lambda needs no special permissions except CloudWatch logs for logging. The handler only honors `POST` requests and rejects the rest with a 400.
 
-For more information, see the [AWS documentation about setting up an API gateway with a Lambda](https://docs.aws.amazon.com/apigateway/latest/developerguide/getting-started.html).
+For more information, see the [AWS documentation about Lambda Function URLs](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html).
 
 #### Testing the Deployed API
 
-After you deploy, the function has an HTTPS URL. A Function URL looks similar to this: `https://<id>.lambda-url.eu-north-1.on.aws/`. A gateway URL looks similar to this: `https://j2xbdwi6hf.execute-api.us-east-2.amazonaws.com/prod/`.
+After you deploy, the function has an HTTPS URL that looks similar to this: `https://<id>.lambda-url.eu-north-1.on.aws/`.
 
 Test the login process with the Lambda. Use curl and a known username and password:
 
 ```shell-session title="Testing the API and AWS Lambda with Curl"
 curl -XPOST -H 'Authorization: <the value of authorizationHeaderValue>' \
-https://j2xbdwi6hf.execute-api.us-east-2.amazonaws.com/prod/  -H 'Content-type: application/json' -d '{
+https://<id>.lambda-url.eu-north-1.on.aws/  -H 'Content-type: application/json' -d '{
   "loginId": "test@example.com",
   "password": "password"
 }'
@@ -369,7 +357,7 @@ Create and configure the Connector. Navigate to <Breadcrumb>Settings -> Connecto
 Configure the Connector:
 
 * Add a name like `Cognito migration`.
-* Set the **Authentication URL** to the value of the API gateway endpoint created above.
+* Set the **Authentication URL** to the Function URL created above.
 * Navigate to the <Breadcrumb>Headers</Breadcrumb> tab. Add the custom header value the AWS Lambda requires. Unless you modified the code, the header name is `Authorization`.
 
 At the end, you should have a screen like this:

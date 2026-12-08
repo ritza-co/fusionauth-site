@@ -39,7 +39,7 @@ Contents:
 - `tests/test.sh`: stub (`echo todo`), no CI coverage.
 - `pom.xml` / `.gitignore` / `README.md` (generated-repo warning).
 
-Upgrade: Lambda ported to SDK v3 on Node 26 (guide + `resources/index.js` + CloudFormation `nodejs26.x`). CDK stack left at `NODEJS_14_X`: the app is CDK v1 (`software.amazon.awscdk`, 1.x), whose `Runtime` enum tops out at `NODEJS_16_X`, so no modern runtime compiles there. The CDK app needs a v1 to v2 migration before it can target Node 26. Kept `require` (CJS) so the single source still works for console paste and inline ZipFile; ESM would need a package.json the ZipFile path cannot carry.
+CDK repo: gateway removed everywhere. `CognitoMigrationStack.java` rewritten to Function URL via `CfnResource` (`AWS::Lambda::Url` AuthType NONE + `AWS::Lambda::Permission` InvokeFunctionUrl). Runtime is `new Runtime("nodejs26.x", RuntimeFamily.NODEJS)`; the 2-arg constructor was verified public in the real v1.204.0 jar, since CDK v1 statics stop at `NODEJS_16_X`. `cloudformation.yaml` rewritten to Lambda + Url + outputs `functionUrl`; inline code unchanged (2436 chars). Verified `index.js` with `node --check` and gate/mapping tests inside `node:26` (`--network none`).
 
 ## Style rules applied
 - AGENTS.md: imperative, active, short sentences, Oxford comma, Title Case (capitalize 4+ letter words, so From/With upper, for/the/to/or/in lower)
