@@ -184,7 +184,7 @@ To set this up, modify the example Lambda code in this guide. Here is the comple
 Select a `nodejs26.x` runtime when you create the AWS Lambda.
 </Aside>
 
-<ExtractedCode lang="js" src="example-cdk-cognito-migration/resources/index.js" title="AWS Connector Lambda code" />
+<ExtractedCode lang="js" src="example-cognito-migration/resources/index.js" title="AWS Connector Lambda code" />
 
 First, update the constants at the top of the file with the values you recorded:
 
@@ -268,7 +268,7 @@ Note the very long line that contains the AWS Lambda code.
 
 Modify that line next.
 
-<ExtractedCode lang="yaml" src="example-cdk-cognito-migration/cloudformation/cloudformation.yaml" title="CloudFormation AWS Lambda Deployment Template" />
+<ExtractedCode lang="yaml" src="example-cognito-migration/cloudformation/cloudformation.yaml" title="CloudFormation AWS Lambda Deployment Template" />
 
 Find a JavaScript minifier online and minify the custom Lambda code. Use a minifier that puts everything on one line; [this one works](https://www.toptal.com/developers/javascript-minifier/).
 
