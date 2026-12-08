@@ -39,7 +39,7 @@ Contents:
 - `tests/test.sh`: stub (`echo todo`), no CI coverage.
 - `pom.xml` / `.gitignore` / `README.md` (generated-repo warning).
 
-Upgrade plan: port `index.js` to `@aws-sdk/client-cognito-identity-provider` (`CognitoIdentityProviderClient`, `InitiateAuthCommand`, `GetUserCommand`) on Node 22.x, update both runtimes, re-minify into yaml, keep handler contract (event.httpMethod/path/headers.Authorization, body loginId/password).
+Upgrade: Lambda ported to SDK v3 on Node 26 (guide + `resources/index.js` + CloudFormation `nodejs26.x`). CDK stack left at `NODEJS_14_X`: the app is CDK v1 (`software.amazon.awscdk`, 1.x), whose `Runtime` enum tops out at `NODEJS_16_X`, so no modern runtime compiles there. The CDK app needs a v1 to v2 migration before it can target Node 26. Kept `require` (CJS) so the single source still works for console paste and inline ZipFile; ESM would need a package.json the ZipFile path cannot carry.
 
 ## Style rules applied
 - AGENTS.md: imperative, active, short sentences, Oxford comma, Title Case (capitalize 4+ letter words, so From/With upper, for/the/to/or/in lower)

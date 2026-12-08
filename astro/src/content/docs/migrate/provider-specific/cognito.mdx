@@ -155,14 +155,9 @@ In this guide, all communication uses TLS and the Lambda requires a specific `Au
 
 FusionAuth sends login requests to Cognito with a client Id. You can re-use an existing app client, but it is better practice to create a new one to receive these requests. This guide uses the AWS Console for configuration, but you can also use CloudFormation, Terraform, or any other IaC tool.
 
-<Aside type="note">
-These instructions use the new Cognito user interface released in the fall of 2021.
-</Aside>
-
 Visit the Cognito User Pool configuration containing the users you want to migrate. Navigate to the <Breadcrumb>Create app client</Breadcrumb> screen. Configure the new app client:
 
-* Select `Other` for the **App type**. Give it a name, such as `FusionAuth migration`.
-* Set the **Client secret** field to not generate a secret.
+* Select `Single-page application (SPA)` for the **App type**. Give it a name, such as `FusionAuth migration`.
 * For the **Authentication flows** field, select `ALLOW_USER_PASSWORD_AUTH` to enable username/password based authentication. FusionAuth uses this authentication type to migrate users.
 * Enter a value in the **Allowed callback URLs** field. This field is unused. Use a value like `https://example.com`.
 * Ensure the client reads all attributes that should be migrated; include the username or email address at minimum.
@@ -185,10 +180,10 @@ Next, set up a Lambda with an API Gateway to receive login requests from FusionA
 
 The AWS Lambda receives the login request from FusionAuth, attempts Cognito authentication, and returns a FusionAuth user object on success. The Lambda calls the [GetUser](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_GetUser.html) API after successful authentication to retrieve additional user attributes, then transforms them into FusionAuth-compatible format.
 
-To set this up, modify the example Lambda code in this guide. Here is the complete sample AWS Lambda, tested with the Node 14 runtime:
+To set this up, modify the example Lambda code in this guide. Here is the complete sample AWS Lambda, tested with the Node 26 runtime and the AWS SDK for JavaScript v3:
 
 <Aside type="caution">
-This code does not work with Node 18 or later. Select the proper node runtime version when you create the AWS Lambda.
+Select a `nodejs26.x` runtime when you create the AWS Lambda.
 </Aside>
 
 <ExtractedCode lang="js" src="example-cdk-cognito-migration/resources/index.js" title="AWS Connector Lambda code" />
@@ -226,7 +221,7 @@ Update the Authorization header value and supply a known Cognito username and pa
 ```json title="Sample User Data Response from Cognito"
 {
   "Username": "06744664-df6e-48cc-9421-3d56a9732172",
-  "Attributes": [
+  "UserAttributes": [
     {
       "Name": "sub",
       "Value": "06744664-df6e-48cc-9421-3d56a9732172"
