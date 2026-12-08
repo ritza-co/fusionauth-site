@@ -1,9 +1,9 @@
 const { CognitoIdentityProviderClient, InitiateAuthCommand, GetUserCommand } = require("@aws-sdk/client-cognito-identity-provider");
 
-const clientId = "1r4gcuhj4f127iuhoiov9234tm"
-const region = "us-east-2"
-const fusionAuthApplicationId = "85a03867-dccf-4882-adde-1a79aeec50df"
-const authorizationHeaderValue = "2687EE95-AF19-4CE6-A8BD-963139DED32E" // make this a random value
+const clientId = "1r4gcuhj4f127iuhoiov9234tm";
+const region = "us-east-2";
+const fusionAuthApplicationId = "85a03867-dccf-4882-adde-1a79aeec50df";
+const authorizationHeaderValue = "2687EE95-AF19-4CE6-A8BD-963139DED32E"; // make this a random value
 
 const cognito = new CognitoIdentityProviderClient({ region });
 
@@ -35,7 +35,7 @@ function processUserJSON(json) {
     const email = processOneAttribute(attributes, "email");
     if (email != null) userJSON.user.email = email;
 
-    userJSON.user.id = json.Username // prefer the sub claim as the id, but fall back to username
+    userJSON.user.id = json.Username; // prefer the sub claim as the id, but fall back to username
     const sub = processOneAttribute(attributes, "sub");
     if (sub != null) userJSON.user.id = sub;
 
@@ -69,7 +69,7 @@ exports.handler = async function(event, context) {
         const method = event.httpMethod;
         // Get name, if present
         if (method === "POST" && event.path === "/") {
-            const incomingBody = JSON.parse(event.body)
+            const incomingBody = JSON.parse(event.body);
             if (incomingBody.loginId && incomingBody.password) {
                 const res = await cognito.send(new InitiateAuthCommand({
                     AuthFlow: 'USER_PASSWORD_AUTH',
@@ -78,7 +78,7 @@ exports.handler = async function(event, context) {
                         USERNAME: incomingBody.loginId,
                         PASSWORD: incomingBody.password
                     }
-                }))
+                }));
                 var jsonResponse = {};
                 if (res.AuthenticationResult && res.AuthenticationResult.AccessToken) {
                     const res2 = await cognito.send(new GetUserCommand({
@@ -89,7 +89,7 @@ exports.handler = async function(event, context) {
                     return { statusCode: 200, headers: {}, body: JSON.stringify(jsonResponse) };
                 }
                 else if (res.ChallengeName) {
-                    console.log("Unable to log user in. Got response: " + res.ChallengeName + " and am unsure how to handle.")
+                    console.log("Unable to log user in. Got response: " + res.ChallengeName + " and am unsure how to handle.");
                 }
             }
         }
