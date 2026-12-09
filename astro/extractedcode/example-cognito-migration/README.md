@@ -6,38 +6,13 @@
 
 This example uses a lambda to authenticate users against Cognito. It returns the values in a format expected by a FusionAuth Connector.
 
-## Building
+## Deploying
 
-To build this app, run `mvn compile`. This will download the required
-dependencies to compile the Java code.
-
-You can use your IDE to write code and unit tests, but you will need to use the
-CDK toolkit if you wish to synthesize/deploy stacks.
-
-## CDK Toolkit
-
-The [`cdk.json`](./cdk.json) file in the root of this repository includes
-instructions for the CDK toolkit on how to execute this program.
-
-Specifically, it will tell the toolkit to use the `mvn exec:java` command as the
-entry point of your application. After changing your Java code, you will be able
-to run the CDK toolkit commands as usual (Maven will recompile as needed):
-
-    $ cdk ls
-    <list all stacks in this program>
-
-    $ cdk synth
-    <cloudformation template>
-
-    $ cdk deploy
-    <deploy stack to your account>
-
-    $ cdk diff
-    <diff against deployed stack>
+The simplest option is a Lambda Function URL. Create a Web Function in the AWS console on the `nodejs26.x` runtime, paste in [`resources/index.js`](./resources/index.js) with your settings, and set endpoint authentication to `NONE`.
 
 ## CloudFormation
 
-An equivalent CloudFormation template is available under the `cloudformation` directory.
+An equivalent CloudFormation template is available under the `cloudformation` directory. It creates the Lambda function with a Function URL.
 
 ## More
 

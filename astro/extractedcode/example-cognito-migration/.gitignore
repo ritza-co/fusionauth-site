@@ -1,5 +1,3 @@
-.classpath.txt
-target
 .classpath
 .project
 .idea
@@ -7,11 +5,3 @@ target
 .vscode
 *.iml
 *.swp
-
-# CDK asset staging directory
-.cdk.staging
-cdk.out
-
-#Java bin directory
-*.class
-
