@@ -148,6 +148,18 @@ In this guide, all communication uses TLS and the Lambda requires a specific `Au
 * Put CloudFront with [AWS WAF](https://docs.aws.amazon.com/waf/latest/developerguide/) in front of the Function URL to allow access only from FusionAuth IP addresses.
 </Aside>
 
+<Aside type="tip">
+If you need to create a test user on AWS to log in, open CloudShell and run commands like the ones below, but using your user pool details:
+
+```sh
+aws cognito-idp admin-create-user --region eu-north-1 --user-pool-id eu-north-1_Ba3hpygkO --username "test@example.com" --user-attributes Name=email,Value=test@example.com Name=email_verified,Value=true --message-action SUPPRESS
+
+aws cognito-idp admin-set-user-password --region eu-north-1 --user-pool-id eu-north-1_Ba3hpygkO --username "test@example.com" --password 'Password1!' --permanent
+```
+
+You can't create a user with a permanent password using the Cognito web interface — CloudShell is required.
+</Aside>
+
 
 #### Configuring the App Client in Cognito
 
@@ -181,7 +193,7 @@ The AWS Lambda receives the login request from FusionAuth, attempts Cognito auth
 To set this up, modify the example Lambda code in this guide. Here is the complete sample AWS Lambda, tested with the Node 26 runtime and the AWS SDK for JavaScript v3:
 
 <Aside type="caution">
-Select a `nodejs26.x` runtime when you create the AWS Lambda.
+Select a `nodejs26.x` runtime when you create the AWS Lambda. Node version 24 also works.
 </Aside>
 
 <ExtractedCode lang="js" src="example-cognito-migration/resources/index.js" title="AWS Connector Lambda code" />
@@ -199,55 +211,6 @@ Also modify the `processUserJSON` function. This function converts JSON from Cog
 
 The exact implementation depends on UserPool custom attributes and business logic. For example, assign FusionAuth roles to users, register users for more than one application, or add users to an existing FusionAuth group.
 
-<Aside type="tip">
-To test the AWS Lambda, configure the test event in the AWS management console. Supply the `Event JSON`, which looks similar to this:
-
-```json title="Test Event JSON"
-{
-  "path": "/",
-  "httpMethod": "POST",
-  "headers": {
-    "Authorization": "2687EE95-AF19-4CE6-A8BD-963139DED32E"
-  },
-  "body": "{\"loginId\":\"user1\",\"password\":\"Password#1\"}"
-}
-```
-
-Update the Authorization header value and supply a known Cognito username and password.
-</Aside>
-
-```json title="Sample User Data Response from Cognito"
-{
-  "Username": "06744664-df6e-48cc-9421-3d56a9732172",
-  "UserAttributes": [
-    {
-      "Name": "sub",
-      "Value": "06744664-df6e-48cc-9421-3d56a9732172"
-    },
-    {
-      "Name": "website",
-      "Value": "http://example.com"
-    },
-    {
-      "Name": "given_name",
-      "Value": "Test"
-    },
-    {
-      "Name": "middle_name",
-      "Value": "T"
-    },
-    {
-      "Name": "family_name",
-      "Value": "Testerson"
-    },
-    {
-      "Name": "email",
-      "Value": "test@example.com"
-    }
-  ]
-}
-```
-
 The `processUserJSON` function transforms the above into a FusionAuth-compatible format, as shown below:
 
 <JSON title="Sample Successful Login JSON" src="users/login-migrated-response.json" />
@@ -258,7 +221,7 @@ After you update the custom Lambda logic, deploy the AWS Lambda. The Lambda comm
 
 ##### Function URL
 
-The simplest option is a [Lambda Function URL](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html). Open Lambda and choose <Breadcrumb>Create a Web Function</Breadcrumb>. Select the `nodejs26.x` runtime and use an endpoint of `login`. Once the function is created, edit the `index.js` code and paste the function code from above. Note the URL endpoint of the function to set in the FusionAuth Connector later.
+The simplest option is a [Lambda Function URL](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html). Open Lambda and choose <Breadcrumb>Create a Web Function</Breadcrumb>. Select the `nodejs26.x` runtime and use an endpoint of `login`. Once the function is created, edit the `index.js` code and paste the function code from above. Wait ten seconds, then save (otherwise an error message will appear telling you to wait). Note the URL endpoint of the function to set in the FusionAuth Connector later.
 
 ##### Deploy in Your Environment With Your Tools
 
@@ -273,38 +236,21 @@ After you deploy, the function has an HTTPS URL that looks similar to this: `htt
 Test the login process with the Lambda. Use curl and a known username and password:
 
 ```shell-session title="Testing the API and AWS Lambda with Curl"
-curl -XPOST -H 'Authorization: <the value of authorizationHeaderValue>' \
-https://<id>.lambda-url.eu-north-1.on.aws/  -H 'Content-type: application/json' -d '{
+curl -XPOST -H 'Authorization: 2687EE95-AF19-4CE6-A8BD-963139DED32E' https://71t6w1hnhcy9567m.tmc.lambda-web.eu-north-1.on.aws/  -H 'Content-type: application/json' -d '{
   "loginId": "test@example.com",
-  "password": "password"
+  "password": "Password1!"
 }'
 ```
 
 If authentication succeeds, the response is similar to this, with differences based on Lambda customizations:
 
 ```json title="Successful Results of Testing the API and AWS Lambda"
-{
-  "user": {
-    "data": {
-      "migratedDate": "2021-11-19T21:50:19.048Z",
-      "migratedFrom": "cognito",
-      "website": "http://example.com"
-    },
-    "username": "06744664-df6e-48cc-9421-3d56a9732172",
-    "email": "test@example.com",
-    "id": "06744664-df6e-48cc-9421-3d56a9732172",
-    "firstName": "Test",
-    "lastName": "Testerson",
-    "active": true,
-    "tenantId": "30663132-6464-6665-3032-326466613934",
-    "registrations": [{
-      "applicationId": "85a03867-dccf-4882-adde-1a79aeec50df"
-    }]
-  }
-}
+{"user":{"data":{"migratedDate":"2026-12-09T10:57:18.591Z","migratedFrom":"cognito"},"username":"602cf99c-d041-7055-bf89-2b6f8ec31bed","email":"test@example.com","id":"602cf99c-d041-7055-bf89-2b6f8ec31bed","verified":true,"active":true,"registrations":[{"applicationId":"25c9d123-8a79-4edd-9f76-8dd9c806b0f3"}]}}
 ```
 
 If the authorization header or account credentials are incorrect, the API returns an empty body and an HTTP status code. View the status code by running `curl` with the `-vv` switch.
+
+To debug errors, open CloudWatch in the AWS web console and browse to <Breadcrumb>Logs - Log Management - /aws/lambda/web/login - Log streams</Breadcrumb>. Paste all the log messages for the failed curl command into an LLM for help.
 
 ### Set Up the Connector
 
