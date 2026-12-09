@@ -107,7 +107,7 @@ After you plan migration of other entities, set up FusionAuth to connect to Cogn
 
 ## Import Users With a Slow Migration
 
-A slow migration runs over time. Set up a test environment to confirm migration before you deploy to production:
+A slow migration migrates uses into FusionAuth gradually. This section shows you how to migrate from AWS to FusionAuth in the following steps:
 
 <Steps>
 
@@ -115,7 +115,7 @@ A slow migration runs over time. Set up a test environment to confirm migration 
 1. Set Up AWS
 1. Set Up the Connector
 1. Log In With a Test User
-1. Verify the Import
+1. Verify the Migration
 1. Migrate Everything Else
 
 </Steps>
@@ -134,7 +134,7 @@ A slow migration runs over time. Set up a test environment to confirm migration 
 
 ### Set Up AWS
 
-This migration needs two components: an App Client and an [AWS Lambda](https://docs.aws.amazon.com/lambda/latest/dg/welcome.html). The Lambda accepts login requests from FusionAuth over TLS and proxies them to Cognito.
+This migration needs two components: an App Client and an [AWS Lambda](https://docs.aws.amazon.com/lambda/latest/dg/welcome.html). The Lambda accepts login requests from FusionAuth over TLS and authenticates them with Cognito.
 
 Set up both components for each Cognito User Pool you migrate.
 
@@ -148,7 +148,7 @@ In this guide, all communication uses TLS and the Lambda requires a specific `Au
 </Aside>
 
 <Aside type="tip">
-If you need to create a test user on AWS to log in, open CloudShell and run commands like the ones below, but using your user pool details:
+If you need to create a test user with a known and verified password on AWS to log in, open CloudShell and run commands like the ones below, but using your user pool details:
 
 ```sh
 aws cognito-idp admin-create-user --region eu-north-1 --user-pool-id eu-north-1_Ba3hpygkO --username "test@example.com" --user-attributes Name=email,Value=test@example.com Name=email_verified,Value=true --message-action SUPPRESS
@@ -156,17 +156,18 @@ aws cognito-idp admin-create-user --region eu-north-1 --user-pool-id eu-north-1_
 aws cognito-idp admin-set-user-password --region eu-north-1 --user-pool-id eu-north-1_Ba3hpygkO --username "test@example.com" --password 'Password1!' --permanent
 ```
 
-You can't create a user with a permanent password using the Cognito web interface — CloudShell is required.
+You can't create a user with a verified password using only the Cognito web interface — CloudShell is required.
 </Aside>
 
 
 #### Configure the App Client in Cognito
 
-FusionAuth sends login requests to Cognito with a client Id. You can re-use an existing app client, but it is better practice to create a new one to receive these requests. This guide uses the AWS Console for configuration, but you can also use CloudFormation, Terraform, or any other IaC tool.
+FusionAuth sends login requests to Cognito with an AWS client Id. You can re-use an existing app client, but it is better practice to create a new one. This guide uses the AWS Console for configuration, but you can also use CloudFormation, Terraform, or any other infrastructure tool.
 
 Visit the Cognito User Pool configuration containing the users you want to migrate. Navigate to the <Breadcrumb>Create app client</Breadcrumb> screen. Configure the new app client:
 
-* Select `Single-page application (SPA)` for the **App type**. Give it a name, such as `FusionAuth migration`.
+* Select `Single-page application (SPA)` for the **App type** (as it needs no client secret).
+* Give it a name, such as `FusionAuth migration`.
 * For the **Authentication flows** field, select `ALLOW_USER_PASSWORD_AUTH` to enable username/password based authentication. FusionAuth uses this authentication type to migrate users.
 * Enter a value in the **Allowed callback URLs** field. This field is unused. Use a value like `https://example.com`.
 * Ensure the client reads all attributes that should be migrated; include the username or email address at minimum.
@@ -183,11 +184,11 @@ Record the client Id, a value like `5pmi4ct0o4n6ulqj7vlnkm6nhh`. Note the AWS re
 
 ![Finding the app client Id.](/img/docs/lifecycle/migrate-users/provider-specific/cognito/cognito-app-client-list.png)
 
-Next, create a Lambda Web Function to receive login requests from FusionAuth. The Lambda passes credentials to Cognito and, on successful authentication, returns a FusionAuth-compatible JSON object.
-
 #### Configure the AWS Lambda
 
-The AWS Lambda receives the login request from FusionAuth, attempts Cognito authentication, and returns a FusionAuth user object on success. The Lambda calls the [GetUser](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_GetUser.html) API after successful authentication to retrieve additional user attributes, then transforms them into FusionAuth-compatible format.
+Next, you need a Lambda Web Function to receive login requests from FusionAuth. The Lambda passes credentials to Cognito and, on successful authentication, returns a FusionAuth-compatible JSON object.
+
+The Lambda calls the [GetUser](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_GetUser.html) API after successful authentication to retrieve additional user attributes, then transforms them into FusionAuth-compatible format.
 
 You will create a Lambda function with a modified version of the code below. The sample runs a plain HTTP server with no dependencies.
 
@@ -202,11 +203,11 @@ const fusionAuthApplicationId = // the Id of the FusionAuth application to which
 const authorizationHeaderValue = // a random string to ensure that only the Connector can execute this lambda
 ```
 
-Modify the `processUserJSON` function. This function converts JSON from Cognito into the JSON format FusionAuth requires.
+Modify the `processUserJSON` function to import more user attributes from AWS than just email and name. This function converts JSON data from Cognito into the JSON format FusionAuth needs.
 
-The exact implementation depends on UserPool custom attributes and business logic. For example, assign FusionAuth roles to users, register users for more than one application, or add users to an existing FusionAuth group.
+The exact implementation depends on your User Pool custom attributes and business logic. For example, assign FusionAuth roles to users, register users for more than one application, or add users to an existing FusionAuth group.
 
-The `processUserJSON` function transforms the above into a FusionAuth-compatible format, as shown below:
+An example of the `processUserJSON` function output is shown below:
 
 <JSON title="Sample Successful Login JSON" src="users/login-migrated-response.json" />
 
@@ -214,15 +215,13 @@ The `processUserJSON` function transforms the above into a FusionAuth-compatible
 
 ##### Lambda Endpoint
 
-Open AWS Lambda and choose <Breadcrumb>Create a Web Function</Breadcrumb>. Select the `nodejs26.x` runtime (version 24 also works), name the function `login`, and use an endpoint of `login` with authentication set to `NONE`. The code checks the `Authorization` header itself, so no AWS-level auth is needed. Once the function is created, edit the `index.js` code and paste the sample from above. Wait ten seconds, then save (otherwise an error message will appear telling you to wait). Note the URL endpoint of the Lambda to set in the FusionAuth Connector later.
+Open AWS Lambda and choose <Breadcrumb>Create a Web Function</Breadcrumb>. Select the `nodejs26.x` runtime (version 24 also works), name the function `login`, and use an endpoint of `login` with authentication set to `NONE`. The code checks the `Authorization` header itself, so no AWS-level auth is needed. Once the function is created, edit the `index.js` code and paste your modified JavaScript code from the previous section. Wait ten seconds, then save (otherwise an error message will appear telling you to wait). Note the URL endpoint of the Lambda to set in the FusionAuth Connector later. The URL looks similar to https://71t6w1hnhcy9567m.tmc.lambda-web.eu-north-1.on.aws/.
 
 For more information, see the [AWS documentation about Lambda Web Functions](https://docs.aws.amazon.com/lambda/latest/dg/web-functions.html).
 
 #### Test the Lambda
 
-After you deploy, the Lambda has an HTTPS URL that looks similar to this: `https://<id>.lambda-web.eu-north-1.on.aws/`.
-
-Test the login process using curl and a known username and password, similar to the command below but using your configuration details:
+Test the login process using curl and a known email and password, similar to the command below but using your configuration details:
 
 ```shell-session title="Testing the API and AWS Lambda with Curl"
 curl -XPOST -H 'Authorization: 2687EE95-AF19-4CE6-A8BD-963139DED32E' https://71t6w1hnhcy9567m.tmc.lambda-web.eu-north-1.on.aws/  -H 'Content-type: application/json' -d '{
@@ -231,7 +230,7 @@ curl -XPOST -H 'Authorization: 2687EE95-AF19-4CE6-A8BD-963139DED32E' https://71t
 }'
 ```
 
-If authentication succeeds, the response is similar to this, with differences based on Lambda customizations:
+If authentication succeeds, the response is similar to this, with differences based on your Lambda customizations:
 
 ```json title="Successful Results of Testing the API and AWS Lambda"
 {"user":{"data":{"migratedDate":"2026-12-09T10:57:18.591Z","migratedFrom":"cognito"},"username":"602cf99c-d041-7055-bf89-2b6f8ec31bed","email":"test@example.com","id":"602cf99c-d041-7055-bf89-2b6f8ec31bed","verified":true,"active":true,"registrations":[{"applicationId":"25c9d123-8a79-4edd-9f76-8dd9c806b0f3"}]}}
@@ -243,18 +242,13 @@ To debug errors, open CloudWatch in the AWS web console and browse to <Breadcrum
 
 ### Set Up the Connector
 
-Now set up a Connector to use the AWS API you created. (If you have multiple Cognito User Pools, set up multiple Connectors).
+Now set up a Connector to use the Lambda you created. (If you have multiple Cognito User Pools, set up multiple Connectors).
 
 Log back in to the FusionAuth Admin UI if needed.
 
 <PlanBlurb plan="starter" />
 
 Connectors require a paid plan, so ensure a valid Reactor license. For more information, see [activating Reactor](/docs/concepts/plans-and-limits/licensing).
-
-Next:
-
-* Configure the Connector with the API URL and authorization header
-* Configure the Tenant to use the Connector
 
 #### Configure a Connector
 
@@ -267,14 +261,14 @@ Create and configure the Connector. Navigate to <Breadcrumb>Settings -> Connecto
 Configure the Connector:
 
 * Add a name like `Cognito migration`.
-* Set the **Authentication URL** to the Lambda endpoint URL created above.
-* Navigate to the <Breadcrumb>Headers</Breadcrumb> tab. Add the custom header value the AWS Lambda requires. Unless you modified the code, the header name is `Authorization`.
+* Set the **Authentication URL** to the Lambda endpoint URL created above (e.g. https://71t6w1hnhcy9567m.tmc.lambda-web.eu-north-1.on.aws/).
+* Navigate to the <Breadcrumb>Headers</Breadcrumb> tab. Add the custom header value the AWS Lambda requires. Unless you modified the code, the header name is `Authorization` and the value matches the authorization you used in the curl command earlier.
 
 At the end, you should have a screen like this:
 
 <Screenshot id="migration-cognito-connector" url="/admin/connector/add/Generic" height={1100} crop="[data-migration-window]" cropPadding={0} chrome={true} alt="Configuring a Generic Connector." />
 
-Save the Connector. Next, configure your tenant to use this Connector.
+Save the Connector.
 
 #### Configure the Tenant
 
@@ -294,7 +288,7 @@ After configuration, the Policy entry form looks similar to this:
 
 Save the policy.
 
-Next, order the Connector Policy correctly with the arrows in the Admin UI to place it at the top. With this configuration, FusionAuth checks all users against this Connector on first encounter. When users log in, FusionAuth migrates them to the FusionAuth user database.
+Move the Connector Policy to the top by pushing the up arrow on the page. With this configuration, FusionAuth checks all users against this Connector on first encounter. When users log in, FusionAuth migrates them to the FusionAuth user database.
 
 <Screenshot id="migration-cognito-connector-added" url="/admin/tenant/edit/25c9d123-8a79-4edd-9f76-8dd9c806b0f3#connectors" showHash crop="[data-migration-window]" cropPadding={0} height={1100} chrome={true} alt="Cognito Connector policy added and in list." />
 
@@ -326,7 +320,7 @@ That step is important but outside the scope of this guide. For an example, foll
 
 <VerifyImport migration_source_dir={migration_source_dir} />
 
-At this point, migration of the user from Cognito to FusionAuth succeeds. All further profile and password changes occur against the FusionAuth database.
+At this point, migration of the user from Cognito to FusionAuth is complete. All further profile and password changes the user does will be made to the FusionAuth database, not AWS.
 
 If migration or login fails, troubleshoot in the Admin UI. Enable the **Enable debug logging** field in the Connector configuration: navigate to <Breadcrumb>Settings -> Connectors</Breadcrumb> and edit the Generic Connector you added.
 
