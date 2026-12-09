@@ -300,6 +300,8 @@ Next, order the Connector Policy correctly with the arrows in the Admin UI to pl
 
 <Screenshot id="migration-cognito-connector-added" url="/admin/tenant/edit/25c9d123-8a79-4edd-9f76-8dd9c806b0f3#connectors" showHash crop="[data-migration-window]" cropPadding={0} height={1100} chrome={true} alt="Cognito Connector policy added and in list." />
 
+Save the tenant.
+
 ### Log In With a Test User
 
 To test user migration, log in as a test user through the FusionAuth interface.
@@ -316,23 +318,21 @@ Copy this URL and open it in a new incognito browser window. (If you do not use 
 
 Enter credentials for a Cognito user account; use the same account you used to test the API with curl. FusionAuth migrates the user transparently.
 
-If migration or login fails, troubleshoot in the Admin UI. Enable the **Enable debug logging** field in the Connector configuration: navigate to <Breadcrumb>Settings -> Connectors</Breadcrumb> and edit the Generic Connector you added.
-
-After you enable enhanced debug messages, log in again with the test user. In the Admin UI, navigate to <Breadcrumb>System -> Event Log</Breadcrumb> and review the messages.
-
 <Aside type="note">
 After a successful test login, the browser redirects to a URL like `https://example.com/?code=FlZF97WIYLNxt4SGD_22qvpRh4fZ6kg_N89ZbBAy1E4&locale=fr&userState=Authenticated`. This redirect occurs because no web application handles the authorization code redirect yet.
 
 That step is important but outside the scope of this guide. For an example, follow a [quickstart](/docs/quickstarts/).
 </Aside>
 
-Confirm the import by viewing the user in the Admin UI:
-
 ### Verify the Migration
 
 <VerifyImport migration_source_dir={migration_source_dir} />
 
 At this point, migration of the user from Cognito to FusionAuth succeeds. All further profile and password changes occur against the FusionAuth database.
+
+If migration or login fails, troubleshoot in the Admin UI. Enable the **Enable debug logging** field in the Connector configuration: navigate to <Breadcrumb>Settings -> Connectors</Breadcrumb> and edit the Generic Connector you added.
+
+After you enable enhanced debug messages, log in again with the test user. In the Admin UI, navigate to <Breadcrumb>System -> Event Log</Breadcrumb> and review the messages.
 
 ### Clean Up Your Test Environment
 
