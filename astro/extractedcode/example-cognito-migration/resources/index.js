@@ -1,4 +1,4 @@
-const { CognitoIdentityProviderClient, InitiateAuthCommand, GetUserCommand } = require("@aws-sdk/client-cognito-identity-provider");
+import { CognitoIdentityProviderClient, InitiateAuthCommand, GetUserCommand } from "@aws-sdk/client-cognito-identity-provider";
 
 const clientId = "75hqh9ekgoa5n04a24lqhb1khs";
 const region = "eu-north-1";
@@ -59,7 +59,7 @@ function processUserJSON(json) {
 // you shouldn't need to modify anything below this
 // ***********
 
-exports.handler = async function(event, context) {
+export const handler = async function(event, context) {
     try {
         const headers = event.headers || {};
         const authorization = headers["Authorization"] || headers["authorization"];
@@ -110,5 +110,5 @@ exports.handler = async function(event, context) {
     }
 }
 
-// Exported for local testing with plain node: `node test-local.js`
-exports.processUserJSON = processUserJSON;
+// Exported for local testing.
+export { processUserJSON };

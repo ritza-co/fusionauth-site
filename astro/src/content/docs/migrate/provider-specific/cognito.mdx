@@ -258,7 +258,7 @@ After you update the custom Lambda logic, deploy the AWS Lambda. The Lambda comm
 
 ##### Function URL
 
-The simplest option is a [Lambda Function URL](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html). Open Lambda and choose <Breadcrumb>Create a Web Function</Breadcrumb>. Select the `nodejs26.x` runtime, paste the function code from above, set endpoint authentication to `NONE`, and create the function. The code checks the `Authorization` header itself, so no AWS-level auth is needed. Copy the Function URL for the Connector and for the curl test below. The handler accepts the Function URL event shape.
+The simplest option is a [Lambda Function URL](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html). Open Lambda and choose <Breadcrumb>Create a Web Function</Breadcrumb>. Select the `nodejs26.x` runtime, paste the function code from above, set endpoint authentication to `NONE`, and create the function. The sample uses ESM `import` and `export`, matching the template default of `"type": "module"`, so paste it as-is. The code checks the `Authorization` header itself, so no AWS-level auth is needed. Copy the Function URL for the Connector and for the curl test below. The handler accepts the Function URL event shape.
 
 ##### Deploy in Your Environment With Your Tools
 
