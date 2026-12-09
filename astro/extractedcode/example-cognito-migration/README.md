@@ -10,10 +10,6 @@ This example uses a lambda to authenticate users against Cognito. It returns the
 
 The simplest option is a Lambda Function URL. Create a Web Function in the AWS console on the `nodejs26.x` runtime, paste in [`resources/index.js`](./resources/index.js) with your settings, and set endpoint authentication to `NONE`.
 
-## CloudFormation
-
-An equivalent CloudFormation template is available under the `cloudformation` directory. It creates the Lambda function with a Function URL.
-
 ## More
 
 Learn more about migrating from Amazon Cognito to FusionAuth here: https://fusionauth.io/docs/migrate/provider-specific/cognito

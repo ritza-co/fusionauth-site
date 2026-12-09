@@ -28,7 +28,7 @@ Alternatively, perform a bulk migration and require all users to reset passwords
 
 ## Prerequisites
 
-This guide assumes intermediate familiarity with AWS, in particular Cognito, CloudFormation, and AWS Lambda.
+This guide assumes intermediate familiarity with AWS, in particular Cognito and AWS Lambda.
 
 Install FusionAuth before you begin. If you have not installed FusionAuth, see [the installation guides](/docs/get-started/install). For general migration information, see the [FusionAuth migration guide](/docs/migrate/).
 
@@ -259,31 +259,6 @@ After you update the custom Lambda logic, deploy the AWS Lambda. The Lambda comm
 ##### Function URL
 
 The simplest option is a [Lambda Function URL](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html). Open Lambda and choose <Breadcrumb>Create a Web Function</Breadcrumb>. Select the `nodejs26.x` runtime, paste the function code from above, set endpoint authentication to `NONE`, and create the function. The code checks the `Authorization` header itself, so no AWS-level auth is needed. Copy the Function URL for the Connector and for the curl test below. The handler accepts the Function URL event shape.
-
-##### CloudFormation
-
-Below is a sample template that creates the AWS Lambda with a Function URL. The Lambda function definition follows the [limits in the AWS documentation](https://docs.aws.amazon.com/AWSCloudFormation/latest/UserGuide/aws-properties-lambda-function-code.html) for the `ZipFile` property.
-
-Note the very long line that contains the AWS Lambda code.
-
-Modify that line next.
-
-<ExtractedCode lang="yaml" src="example-cognito-migration/cloudformation/cloudformation.yaml" title="CloudFormation AWS Lambda Deployment Template" />
-
-Find a JavaScript minifier online and minify the custom Lambda code. Use a minifier that puts everything on one line; [this one works](https://www.toptal.com/developers/javascript-minifier/).
-
-Update the template and replace the line after `ZipFile: |` with minified JavaScript code.
-
-```yaml title="CloudFormation Customization Point"
-  lambdaFunction:
-    Type: AWS::Lambda::Function
-    Properties:
-      Code:
-        ZipFile: |
-          # REPLACE THIS LINE
-```
-
-Next, create this stack like any other CloudFormation stack. Copy the `functionUrl` output for the Connector. Skip to [Testing the Deployed API](#testing-the-deployed-api).
 
 ##### Deploy in Your Environment With Your Tools
 
