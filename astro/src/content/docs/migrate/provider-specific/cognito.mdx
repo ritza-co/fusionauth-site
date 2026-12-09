@@ -107,7 +107,7 @@ In addition to the name differences in [Other Entities](#other-entities), Fusion
 
 After you plan migration of other entities, set up FusionAuth to connect to Cognito and import users at login.
 
-## Importing Users
+## Import Users With a Slow Migration
 
 A slow migration runs over time. Set up a test environment to confirm migration before you deploy to production:
 
@@ -162,7 +162,7 @@ You can't create a user with a permanent password using the Cognito web interfac
 </Aside>
 
 
-#### Configuring the App Client in Cognito
+#### Configure the App Client in Cognito
 
 FusionAuth sends login requests to Cognito with a client Id. You can re-use an existing app client, but it is better practice to create a new one to receive these requests. This guide uses the AWS Console for configuration, but you can also use CloudFormation, Terraform, or any other IaC tool.
 
@@ -187,7 +187,7 @@ Record the client Id, a value like `5pmi4ct0o4n6ulqj7vlnkm6nhh`. Note the AWS re
 
 Next, create a Lambda Web Function to receive login requests from FusionAuth. The Lambda passes credentials to Cognito and, on successful authentication, returns a FusionAuth-compatible JSON object.
 
-#### Configuring the AWS Lambda
+#### Configure the AWS Lambda
 
 The AWS Lambda receives the login request from FusionAuth, attempts Cognito authentication, and returns a FusionAuth user object on success. The Lambda calls the [GetUser](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_GetUser.html) API after successful authentication to retrieve additional user attributes, then transforms them into FusionAuth-compatible format.
 
@@ -212,15 +212,15 @@ The `processUserJSON` function transforms the above into a FusionAuth-compatible
 
 <JSON title="Sample Successful Login JSON" src="users/login-migrated-response.json" />
 
-#### Deploying the AWS Lambda
+#### Deploy the AWS Lambda
 
-##### Web Function Endpoint
+##### Lambda Endpoint
 
 Open AWS Lambda and choose <Breadcrumb>Create a Web Function</Breadcrumb>. Select the `nodejs26.x` runtime (version 24 also works), name the function `login`, and use an endpoint of `login` with authentication set to `NONE`. The code checks the `Authorization` header itself, so no AWS-level auth is needed. Once the function is created, edit the `index.js` code and paste the sample from above. Wait ten seconds, then save (otherwise an error message will appear telling you to wait). Note the URL endpoint of the Lambda to set in the FusionAuth Connector later.
 
 For more information, see the [AWS documentation about Lambda Web Functions](https://docs.aws.amazon.com/lambda/latest/dg/web-functions.html).
 
-#### Testing the Deployed API
+#### Test the Lambda
 
 After you deploy, the Lambda has an HTTPS URL that looks similar to this: `https://<id>.lambda-web.eu-north-1.on.aws/`.
 
@@ -278,7 +278,7 @@ At the end, you should have a screen like this:
 
 Save the Connector. Next, configure your tenant to use this Connector.
 
-#### Configuring the Tenant
+#### Configure the Tenant
 
 Navigate to your tenant settings: <Breadcrumb>Tenants -> Cognito import tenant -> Connectors</Breadcrumb>.
 
@@ -370,18 +370,9 @@ For more information, see [general slow migration considerations](/docs/migrate/
 
 <AdditionalSupport />
 
-## Bulk Migration
+## Import Users With a Bulk Migration
 
 As mentioned above, bulk migration of Cognito users requires all imported users to reset passwords, because Cognito password hashes are inaccessible. This option typically harms user experience. However, when a slow migration does not work due to timing or other reasons, move all user information except passwords from Cognito to FusionAuth, then send password reset emails.
-
-The benefits of a bulk migration are:
-
-* Moving all users at once.
-* Removing the dependency on Cognito.
-
-The downsides of a bulk import:
-
-* Requiring all users to reset passwords, either in bulk with API calls or at next login.
 
 To bulk migrate users, complete these steps:
 
