@@ -22,13 +22,13 @@ export const migration_source_dir = 'cognito';
 
 This guide shows how to migrate users from Amazon Cognito to FusionAuth. To compare FusionAuth and Cognito, see [this comparison](/blog/amazon-cognito-and-fusionauth-comparison).
 
-Applications integrate with Cognito in many ways. This guide covers user data migration, including profile data and passwords. However, [Cognito does not allow password hash export](https://forums.aws.amazon.com/thread.jspa?threadID=296932&tstart=0). Therefore, perform a slow migration to avoid forcing users to reset passwords.
+Applications integrate with Cognito in many ways. This guide covers user data migration, including profile data and passwords. However, [Cognito does not allow password hash export](https://forums.aws.amazon.com/thread.jspa?threadID=296932&tstart=0). So performing a slow migration avoids forcing users to reset passwords.
 
-Alternatively, perform a bulk migration and require all users to reset passwords. This guide discusses that option, but focuses on migration from Cognito without password resets.
+Alternatively, perform a bulk migration and require all users to reset passwords.
 
 ## Prerequisites
 
-This guide assumes intermediate familiarity with AWS, in particular Cognito and AWS Lambda.
+This guide assumes basic familiarity with AWS Cognito and AWS Lambda. You can configure a slow migration using only the AWS Console (web interface), but you will need the AWS command line tool installed on your local machine to extract users for a bulk migration.
 
 Install FusionAuth before you begin. If you have not installed FusionAuth, see [the installation guides](/docs/get-started/install). For general migration information, see the [FusionAuth migration guide](/docs/migrate/).
 
@@ -38,9 +38,7 @@ Install FusionAuth before you begin. If you have not installed FusionAuth, see [
 
 To preserve user passwords, perform a slow migration. Users log in to FusionAuth with Cognito credentials, and FusionAuth migrates their data transparently. Slow migrations in FusionAuth use [Connectors](/docs/apis/connectors/), a paid feature.
 
-If password resets are acceptable, use [Bulk Migration](#bulk-migration). Review that section for the required steps. You can also run a bulk migration after a slow migration. FusionAuth migrates active users transparently, and infrequent users reset passwords.
-
-Slow migrations use Connectors, which require a paid FusionAuth license. If you use FusionAuth for free, you have to do a bulk migration.
+If password resets are acceptable, use [Bulk Migration](#import-users-with-a-bulk-migration). Review that section for the required steps. You can also run a bulk migration after a slow migration. FusionAuth migrates active users transparently, and infrequent users reset passwords. Bulk migrations require no paid FusionAuth features.
 
 For more information, see [migration types](/docs/migrate/migration-types).
 
@@ -50,7 +48,7 @@ For more information, see [migration types](/docs/migrate/migration-types).
 
 ### One Tenant or Many
 
-Cognito places users in [User Pools](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-identity-pools.html). FusionAuth uses [Tenants](/docs/concepts/types/tenants/) for a similar purpose. Both include data about users, applications, and other configuration.
+Cognito places users in [User Pools](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools.html). FusionAuth uses [Tenants](/docs/concepts/types/tenants/) for a similar purpose. Both include data about users, applications, and other configuration.
 
 Each FusionAuth tenant is a distinct user space. You may either merge multiple Cognito User Pools into one FusionAuth tenant or keep them separate.
 
@@ -65,7 +63,7 @@ Review the supported FusionAuth [Identity Providers](/docs/authentication/identi
 If FusionAuth does not support a provider explicitly, connect with OIDC or SAML. Otherwise, open a [feature request](https://github.com/fusionauth/fusionauth-issues).
 
 <Aside type="note">
-Importing Cognito users from an external identity provider uses the Import API and needs no slow migration. Many steps in [Bulk Migration](#bulk-migration) apply.
+Importing Cognito users from an external identity provider uses the Import API and needs no slow migration. Many steps in [Bulk Migration](#import-users-with-a-bulk-migration) apply.
 </Aside>
 
 To retrieve user information, follow [Export User Data From Cognito](#export-user-data-from-cognito).
@@ -76,10 +74,10 @@ To retrieve user information, follow [Export User Data From Cognito](#export-use
 
 <OtherEntitiesIntro other_migrated_entities="app clients or password policies" migration_source_name={migration_source_name}/>
 
-* [Lambda Triggers](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-identity-pools-working-with-aws-lambda-triggers.html) customize authentication or authorization workflows with AWS Lambdas. FusionAuth uses [Lambdas](/docs/lambdas/) for similar customization. FusionAuth also fires [webhooks](/docs/events/) at points in the user lifecycle; in certain configurations, webhooks stop an authentication flow.
+* [Lambda Triggers](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-working-with-lambda-triggers.html) customize authentication or authorization workflows with AWS Lambdas. FusionAuth uses [Lambdas](/docs/lambdas/) for similar customization. FusionAuth also fires [webhooks](/docs/events/) at points in the user lifecycle; in certain configurations, webhooks stop an authentication flow.
 * Cognito integrates deeply with [AWS IAM](https://aws.amazon.com/iam/), for roles and permissions. FusionAuth configures [roles](/docs/concepts/types/roles) per application and includes them in a token after successful authentication. FusionAuth also issues tokens for use with [AWS IAM OIDC federation](https://docs.aws.amazon.com/IAM/latest/UserGuide/id_roles_providers_oidc.html).
-* Cognito provides a [Hosted UI](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-app-integration.html) for user login and registration. FusionAuth provides [hosted login pages](/docs/concepts/integration-points#hosted-login-pages) with a superset of Hosted UI functionality. Customize hosted login pages with [themes](/docs/theme/).
-* In Cognito, users log in to [app clients](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-app-idp-settings.html) with the Hosted UI. In FusionAuth, [Applications](/docs/concepts/types/applications) serve a similar purpose, and [Registrations](/docs/concepts/types/registrations) associate users with Applications. Migrate both the Client Id and Client Secret from Cognito to FusionAuth.
+* Cognito provides a [Hosted UI](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-user-pools-managed-login.html) for user login and registration. FusionAuth provides [hosted login pages](/docs/concepts/integration-points#hosted-login-pages) with a superset of Hosted UI functionality. Customize hosted login pages with [themes](/docs/theme/).
+* In Cognito, users log in to [app clients](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-client-apps.html) with the Hosted UI. In FusionAuth, [Applications](/docs/concepts/types/applications) serve a similar purpose, and [Registrations](/docs/concepts/types/registrations) associate users with Applications. Migrate both the Client Id and Client Secret from Cognito to FusionAuth.
 * Cognito sends emails such as forgot password notifications. FusionAuth sends these emails as well. [Customize the templates](/docs/email/).
 * Cognito offers the [[Client Credentials grant]]. FusionAuth offers a constrained version with [Entity Management](/docs/concepts/types/entity-management) on all paid plans.
 * [[Refresh Token::Refresh tokens]] refresh JWTs without user login. Migrate refresh tokens from Cognito with the [Import Refresh Tokens API](/docs/apis/users/import-refresh-tokens).
@@ -100,7 +98,7 @@ In contrast, Cognito grants users access to all Cognito applications in a User P
 
 In addition to the name differences in [Other Entities](#other-entities), FusionAuth and Cognito differ fundamentally. If your application relies on Cognito-specific functionality, review this section carefully.
 
-* Cognito enforces [quotas](https://docs.aws.amazon.com/cognito/latest/developerguide/limits.html) on logins and operations. FusionAuth has no quotas. FusionAuth instance resources, such as memory, CPU, and database capacity, set the limits.
+* Cognito enforces [quotas](https://docs.aws.amazon.com/cognito/latest/developerguide/quotas.html) on logins and operations. FusionAuth has no quotas. FusionAuth instance resources, such as memory, CPU, and database capacity, set the limits.
 * Cognito [retrieves AWS credentials](https://docs.aws.amazon.com/cognito/latest/developerguide/getting-credentials.html) at user login. FusionAuth has no equivalent capability. If you need AWS credentials, use FusionAuth as a [Cognito OIDC External Identity Provider](https://docs.aws.amazon.com/cognito/latest/developerguide/open-id.html) and let Cognito provision AWS credentials.
 * FusionAuth has no analog to [Cognito Sync](https://docs.aws.amazon.com/cognito/latest/developerguide/cognito-sync.html). If you need this feature, use a specialized syncing library. FusionAuth works with [AWS AppSync](https://aws.amazon.com/appsync/).
 * Cognito does not support Cross-Region Replication, which syncs data across regions for high availability. In contrast, [FusionAuth supports this](/docs/cloud/reference/disaster-recovery).
