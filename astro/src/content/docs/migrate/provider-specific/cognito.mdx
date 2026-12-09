@@ -145,7 +145,7 @@ FusionAuth Connectors send user credentials to Cognito for authentication. Secur
 In this guide, all communication uses TLS and the Lambda requires a specific `Authorization` header value. Add extra security layers, such as:
 
 * Rotate the header periodically, and use a long random value.
-* Put CloudFront with [AWS WAF](https://docs.aws.amazon.com/waf/latest/developerguide/) in front of the Function URL to allow access only from FusionAuth IP addresses.
+* Put CloudFront with [AWS WAF](https://docs.aws.amazon.com/waf/latest/developerguide/) in front of the endpoint to allow access only from FusionAuth IP addresses.
 </Aside>
 
 <Aside type="tip">
@@ -190,10 +190,10 @@ Next, create a Lambda Web Function to receive login requests from FusionAuth. Th
 
 The AWS Lambda receives the login request from FusionAuth, attempts Cognito authentication, and returns a FusionAuth user object on success. The Lambda calls the [GetUser](https://docs.aws.amazon.com/cognito-user-identity-pools/latest/APIReference/API_GetUser.html) API after successful authentication to retrieve additional user attributes, then transforms them into FusionAuth-compatible format.
 
-To set this up, modify the example Lambda code in this guide. Here is the complete sample AWS Lambda, tested with the Node 26 runtime and the AWS SDK for JavaScript v3:
+To set this up, modify the example code in this guide. Here is the complete sample, tested with the Node 24 and 26 runtimes. The sample runs a plain HTTP server with no dependencies, so paste it as-is:
 
 <Aside type="caution">
-Select a `nodejs26.x` runtime when you create the AWS Lambda. Node version 24 also works.
+Select a `nodejs26.x` runtime when you create the Lambda Web Function.
 </Aside>
 
 <ExtractedCode lang="js" src="example-cognito-migration/resources/index.js" title="AWS Connector Lambda code" />
@@ -215,23 +215,23 @@ The `processUserJSON` function transforms the above into a FusionAuth-compatible
 
 <JSON title="Sample Successful Login JSON" src="users/login-migrated-response.json" />
 
-After you update the custom Lambda logic, deploy the AWS Lambda. The Lambda communicates over HTTP. Expose it with a Lambda Function URL.
+After you update the custom logic, deploy the code. The sample starts an HTTP server and communicates over HTTPS through a Web Function endpoint.
 
 #### Deploying the AWS Lambda
 
-##### Function URL
+##### Web Function Endpoint
 
-The simplest option is a [Lambda Function URL](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html). Open Lambda and choose <Breadcrumb>Create a Web Function</Breadcrumb>. Select the `nodejs26.x` runtime and use an endpoint of `login`. Once the function is created, edit the `index.js` code and paste the function code from above. Wait ten seconds, then save (otherwise an error message will appear telling you to wait). Note the URL endpoint of the function to set in the FusionAuth Connector later.
+The simplest option is a [Lambda Web Function](https://docs.aws.amazon.com/lambda/latest/dg/web-functions.html). Open Lambda and choose <Breadcrumb>Create a Web Function</Breadcrumb>. Select the `nodejs26.x` runtime, name the function `login`, and use an endpoint of `login` with authentication set to `NONE`. The code checks the `Authorization` header itself, so no AWS-level auth is needed. Once the function is created, edit the `index.js` code and paste the sample from above. Wait ten seconds, then save (otherwise an error message will appear telling you to wait). Note the URL endpoint of the function to set in the FusionAuth Connector later.
 
 ##### Deploy in Your Environment With Your Tools
 
-If you want to build the environment from scratch, deploy the Lambda code in any manner you choose and expose it with a Function URL. The Lambda needs no special permissions except CloudWatch logs for logging. The handler only honors `POST` requests and rejects the rest with a 400.
+If you want to build the environment from scratch, deploy the code in any manner you choose and expose it over HTTPS. The function needs no special permissions except CloudWatch logs for logging. The server responds only to `POST` requests and rejects the rest with a 400.
 
-For more information, see the [AWS documentation about Lambda Function URLs](https://docs.aws.amazon.com/lambda/latest/dg/urls-configuration.html).
+For more information, see the [AWS documentation about Lambda Web Functions](https://docs.aws.amazon.com/lambda/latest/dg/web-functions.html).
 
 #### Testing the Deployed API
 
-After you deploy, the function has an HTTPS URL that looks similar to this: `https://<id>.lambda-url.eu-north-1.on.aws/`.
+After you deploy, the function has an HTTPS URL that looks similar to this: `https://<id>.lambda-web.eu-north-1.on.aws/`.
 
 Test the login process with the Lambda. Use curl and a known username and password:
 
@@ -278,7 +278,7 @@ Create and configure the Connector. Navigate to <Breadcrumb>Settings -> Connecto
 Configure the Connector:
 
 * Add a name like `Cognito migration`.
-* Set the **Authentication URL** to the Function URL created above.
+* Set the **Authentication URL** to the Web Function endpoint URL created above.
 * Navigate to the <Breadcrumb>Headers</Breadcrumb> tab. Add the custom header value the AWS Lambda requires. Unless you modified the code, the header name is `Authorization`.
 
 At the end, you should have a screen like this:
