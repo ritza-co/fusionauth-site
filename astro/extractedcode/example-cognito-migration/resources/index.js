@@ -1,11 +1,30 @@
-import { CognitoIdentityProviderClient, InitiateAuthCommand, GetUserCommand } from "@aws-sdk/client-cognito-identity-provider";
+import http from "node:http";
 
 const clientId = "75hqh9ekgoa5n04a24lqhb1khs";
 const region = "eu-north-1";
 const fusionAuthApplicationId = "25c9d123-8a79-4edd-9f76-8dd9c806b0f3";
 const authorizationHeaderValue = "2687EE95-AF19-4CE6-A8BD-963139DED32E"; // make this a random value
 
-const cognito = new CognitoIdentityProviderClient({ region });
+const cognitoEndpoint = "https://cognito-idp." + region + ".amazonaws.com/";
+
+// Calls Cognito with plain fetch so the function needs no dependencies.
+async function cognitoCall(target, payload) {
+    const res = await fetch(cognitoEndpoint, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/x-amz-json-1.1",
+            "X-Amz-Target": "AWSCognitoIdentityProviderService." + target
+        },
+        body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!res.ok) {
+        const err = new Error(data.message || data.__type || ("Cognito " + target + " failed"));
+        err.name = (data.__type || "").split("#").pop();
+        throw err;
+    }
+    return data;
+}
 
 function processOneAttribute(attributes, name) {
     if (attributes && attributes.filter(obj => obj.Name == name).length > 0)
@@ -59,56 +78,68 @@ function processUserJSON(json) {
 // you shouldn't need to modify anything below this
 // ***********
 
-export const handler = async function(event, context) {
+function readBody(req) {
+    return new Promise((resolve, reject) => {
+        const chunks = [];
+        req.on("data", (chunk) => chunks.push(chunk));
+        req.on("end", () => resolve(Buffer.concat(chunks).toString()));
+        req.on("error", reject);
+    });
+}
+
+async function handleRequest(req, res) {
     try {
-        const headers = event.headers || {};
-        const authorization = headers["Authorization"] || headers["authorization"];
-        if (authorization !== authorizationHeaderValue) {
-            return { statusCode: 401, headers: {}, body: ""};
+        if (req.headers["authorization"] !== authorizationHeaderValue) {
+            res.writeHead(401);
+            res.end();
+            return;
         }
 
-        const method = event.httpMethod || (event.requestContext && event.requestContext.http && event.requestContext.http.method);
-        const path = event.path || event.rawPath || "/";
-        // Get name, if present
-        if (method === "POST" && path === "/") {
-            const rawBody = event.isBase64Encoded ? Buffer.from(event.body, "base64").toString() : event.body;
-            const incomingBody = JSON.parse(rawBody);
+        const path = new URL(req.url, "http://localhost").pathname;
+        if (req.method === "POST" && path === "/") {
+            const incomingBody = JSON.parse(await readBody(req));
             if (incomingBody.loginId && incomingBody.password) {
-                const res = await cognito.send(new InitiateAuthCommand({
-                    AuthFlow: 'USER_PASSWORD_AUTH',
+                const authRes = await cognitoCall("InitiateAuth", {
+                    AuthFlow: "USER_PASSWORD_AUTH",
                     ClientId: clientId,
                     AuthParameters: {
                         USERNAME: incomingBody.loginId,
                         PASSWORD: incomingBody.password
                     }
-                }));
-                var jsonResponse = {};
-                if (res.AuthenticationResult && res.AuthenticationResult.AccessToken) {
-                    const res2 = await cognito.send(new GetUserCommand({
-                        AccessToken: res.AuthenticationResult.AccessToken
-                    }));
-                    jsonResponse = processUserJSON(res2);
+                });
+                if (authRes.AuthenticationResult && authRes.AuthenticationResult.AccessToken) {
+                    const userRes = await cognitoCall("GetUser", {
+                        AccessToken: authRes.AuthenticationResult.AccessToken
+                    });
+                    const jsonResponse = processUserJSON(userRes);
 
-                    return { statusCode: 200, headers: {}, body: JSON.stringify(jsonResponse) };
+                    res.writeHead(200, { "Content-Type": "application/json" });
+                    res.end(JSON.stringify(jsonResponse));
+                    return;
                 }
-                else if (res.ChallengeName) {
-                    console.log("Unable to log user in. Got response: " + res.ChallengeName + " and am unsure how to handle.");
+                else if (authRes.ChallengeName) {
+                    console.log("Unable to log user in. Got response: " + authRes.ChallengeName + " and am unsure how to handle.");
                 }
             }
         }
-        return {
-            statusCode: 400,
-            headers: {},
-            body: "Invalid request"
-        };
+        res.writeHead(400, { "Content-Type": "text/plain" });
+        res.end("Invalid request");
     }
     catch (error) {
-        var body = error.stack || JSON.stringify(error, null, 2);
         console.log("Error in authenticating");
-        console.log(body);
-        return { statusCode: 404, headers: {}, body: ""};
+        console.log(error.stack || JSON.stringify(error, null, 2));
+        res.writeHead(404);
+        res.end();
     }
 }
+
+const server = http.createServer(handleRequest);
+
+// Lambda sets AWS_LAMBDA_HTTP_ENDPOINT to the host and port the server must use.
+// Falls back to 0.0.0.0:3000 for local runs with `node index.js`.
+const endpoint = (process.env.AWS_LAMBDA_HTTP_ENDPOINT || "0.0.0.0:3000").replace(/^https?:\/\//, "");
+const [host, port] = endpoint.split(":");
+server.listen(Number(port), host);
 
 // Exported for local testing.
 export { processUserJSON };
