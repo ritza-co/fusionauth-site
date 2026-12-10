@@ -1,7 +1,7 @@
 import http from "node:http";
 
 // Test double for the AWS Web Function. Mirrors the contract of
-// resources/index.js without calling Cognito: 401 without the shared
+// slowMigration/index.js without calling Cognito: 401 without the shared
 // header, 404 for unknown credentials, 200 with FusionAuth-shaped user
 // JSON for the test user. Lets the Connector flow run with no AWS access.
 const headerValue = process.env.FAKE_AUTH_HEADER;

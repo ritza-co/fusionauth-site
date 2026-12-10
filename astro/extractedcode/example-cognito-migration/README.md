@@ -8,7 +8,7 @@ This example uses a lambda to authenticate users against Cognito. It returns the
 
 ## Deploying
 
-The simplest option is a Lambda Function URL. Create a Web Function in the AWS console on the `nodejs26.x` runtime, paste in [`resources/index.js`](./resources/index.js) with your settings, and set endpoint authentication to `NONE`.
+The simplest option is a Lambda Function URL. Create a Web Function in the AWS console on the `nodejs26.x` runtime, paste in [`slowMigration/index.js`](./slowMigration/index.js) with your settings, and set endpoint authentication to `NONE`.
 
 ## More
 
