@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+
+# set your reactor key before running this test, for example:
+# export FUSIONAUTH_LICENSE_KEY='RNrXb56Mp' && ./test.sh
+
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -7,9 +11,18 @@ COMPOSE_DIR="$PROJECT_DIR/fusionauth"
 READINESS_TIMEOUT=300
 WORK_DIR="$(mktemp -d)"
 
+FAKE_PORT=3100
+FAKE_AUTH_HEADER="2687EE95-AF19-4CE6-A8BD-963139DED32E"
+FAKE_LOGIN_ID="test@example.com"
+FAKE_PASSWORD="Password1!"
+FA_API_KEY="this_really_should_be_a_long_random_alphanumeric_value_but_this_still_works"
+FA_APPLICATION_ID="e9fdb985-9173-4e01-9d73-ac2d60d1dc8e"
+FA_TENANT_ID="d7d09513-a3f5-401c-9685-34ab6c552453"
+
 cleanup() {
   status=$?
   if [ "${status:-0}" -ne 0 ]; then (cd "$COMPOSE_DIR" && docker compose logs --tail 80 2>&1) || true; fi
+  docker stop cognito-fake 2>/dev/null || true
   cd "$COMPOSE_DIR" && docker compose down -v 2>/dev/null || true
   rm -rf "$WORK_DIR"
 }
@@ -37,7 +50,7 @@ echo "Validating docker compose config..."
 (cd "$COMPOSE_DIR" && docker compose config > /dev/null)
 
 echo "Checking Lambda syntax..."
-docker run --rm -v "$PROJECT_DIR/resources":/app:ro -w /app node:22 node --check index.js
+docker run --rm -v "$PROJECT_DIR/resources":/resources:ro -v "$SCRIPT_DIR":/tests:ro node:26 sh -c "node --check /resources/index.js && node --check /tests/fakeAwsLambda.mjs && node --check /tests/migration.spec.js"
 
 # Connectors need a paid plan. The test requires a license and fails without one.
 # Provide the license in the shell environment variable FUSIONAUTH_LICENSE_KEY.
@@ -66,4 +79,21 @@ echo "Starting FusionAuth (licensed)..."
 (cd "$COMPOSE_DIR" && docker compose -f docker-compose.yml -f "$WORK_DIR/license.yml" up -d)
 
 wait_for "FusionAuth" fusionauth_ready
-echo "Licensed boot OK. Add Connector/Lambda assertions here as the v3 port lands."
+
+echo "Starting fake AWS Lambda..."
+docker run -d --network host --name cognito-fake --rm \
+  -v "$SCRIPT_DIR":/app:ro -w /app \
+  -e FAKE_PORT="$FAKE_PORT" -e FAKE_AUTH_HEADER="$FAKE_AUTH_HEADER" \
+  -e FAKE_LOGIN_ID="$FAKE_LOGIN_ID" -e FAKE_PASSWORD="$FAKE_PASSWORD" \
+  -e FAKE_APPLICATION_ID="$FA_APPLICATION_ID" \
+  node:26 node fakeAwsLambda.mjs
+wait_for "fake Lambda" curl -sf "http://localhost:$FAKE_PORT/" -H "Authorization: wrong"
+
+echo "Running Playwright migration tests..."
+docker run --network host --name playwright-test --rm -e NODE_PATH=/usr/lib/node_modules \
+  -e FA_API_KEY="$FA_API_KEY" -e FA_APPLICATION_ID="$FA_APPLICATION_ID" -e FA_TENANT_ID="$FA_TENANT_ID" \
+  -e FAKE_PORT="$FAKE_PORT" -e FAKE_AUTH_HEADER="$FAKE_AUTH_HEADER" \
+  -e FAKE_LOGIN_ID="$FAKE_LOGIN_ID" -e FAKE_PASSWORD="$FAKE_PASSWORD" \
+  -v "$SCRIPT_DIR/migration.spec.js":/tests/migration.spec.js mcr.microsoft.com/playwright:v1.62.0 bash -c "npm install -g @playwright/test@1.62.0 && playwright test /tests/migration.spec.js"
+
+echo "Slow migration test passed."
