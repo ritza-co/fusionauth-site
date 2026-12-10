@@ -388,9 +388,23 @@ This key needs permission to run a bulk user import. Follow the principle of lea
 
 ### Export and Import Users
 
-Run the script below to export every user from Cognito, convert the export to FusionAuth format, and import the result. The script pages through `list-users`, writes the converted users to `users.json`, and posts them to the [Import User API](/docs/apis/users/import). Each import request holds up to 100,000 users.
+You will run the script shown below to export all AWS users into FusionAuth.
 
-The script calls Cognito and FusionAuth over HTTPS with plain Node.js and no dependencies. Set the variables at the top of the file, then run it:
+The script needs an AWS access key. To get one, do the following in the AWS web console:
+
+1. Open <Breadcrumb>IAM → Users</Breadcrumb>. Pick your user.
+1. <Breadcrumb>Permissions policies → Add permissions → Attach policies directly</Breadcrumb>. Add `AmazonCognitoReadOnly`.
+1. <Breadcrumb>Security credentials tab → Access keys → Create access key → choose Command Line Interface</Breadcrumb>. Create.
+1. In your terminal, set your secret and secret Id shown in AWS as environment variables before you run the script. Change the values and run the commands below:
+
+```shell-session
+export AWS_ACCESS_KEY_ID=FERAAQSFDA2
+export AWS_SECRET_ACCESS_KEY=yO24S63/hNqyz6Z
+```
+
+Then run the script below to export every user from Cognito, convert the export to FusionAuth format, and import the result. The script pages through the AWS `list-users` function, writes the converted users to `users.json`, and posts them to the [Import User API](/docs/apis/users/import). Each import request holds up to 100,000 users.
+
+The script calls Cognito and FusionAuth over HTTPS with plain Node.js and no dependencies. Set the variables at the top of the file, edit any FusionAuth user data mappings you want, then run the script:
 
 ```shell-session title="Running the bulk import script"
 node import.mjs
@@ -400,7 +414,7 @@ node import.mjs
 
 The script maps Cognito attributes to FusionAuth fields, registers every user for your application, and marks each user with `user.data.migratedFrom` set to `"cognito"`. It gives every user a random password and flags `passwordChangeRequired`, because Cognito never exposes password hashes. The next section sends each user a password reset email.
 
-Also review the [Import scripts repository](https://github.com/FusionAuth/fusionauth-import-scripts) for other example scripts that process export data more thoroughly; the Auth0 import script is a good example. Pull requests to add Cognito compatibility are welcome!
+Also review the [Import scripts repository](https://github.com/FusionAuth/fusionauth-import-scripts) for other example scripts that process export data more thoroughly; the Auth0 import script is a good example.
 
 ### Reset Passwords
 
