@@ -195,14 +195,7 @@ You will create a Lambda function with a modified version of the code below. The
 
 <ExtractedCode lang="js" src="example-cognito-migration/slowMigration/index.js" title="AWS Connector Lambda code" />
 
-Update the constants at the top of the file with the values you recorded:
-
-```javascript title="AWS Connector Lambda constants to modify"
-const clientId = // the value of the App Client Id you created above
-const region = // the AWS region where your user pool exists
-const fusionAuthApplicationId = // the Id of the FusionAuth application to which you want to register the users automatically. Must exist in the test tenant.
-const authorizationHeaderValue = // a random string to ensure that only the Connector can execute this lambda
-```
+Update the constants at the top of the file with the values you recorded.
 
 Modify the `processUserJSON` function to import more user attributes from AWS than just email and name. This function converts JSON data from Cognito into the JSON format FusionAuth needs.
 
