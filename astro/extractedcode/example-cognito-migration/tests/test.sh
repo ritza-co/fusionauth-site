@@ -12,10 +12,15 @@ READINESS_TIMEOUT=300
 WORK_DIR="$(mktemp -d)"
 
 FAKE_PORT=3100
-FAKE_CONNECTOR_URL="http://cognito-fake:3100/"
+FAKE_CONNECTOR_URL="http://fake-aws-lambda:3100/"
 FAKE_AUTH_HEADER="2687EE95-AF19-4CE6-A8BD-963139DED32E"
 FAKE_LOGIN_ID="test@example.com"
 FAKE_PASSWORD="Password1!"
+FAKE_COGNITO_PORT=3200
+FAKE_COGNITO_URL="http://localhost:$FAKE_COGNITO_PORT"
+FAKE_USER_POOL_ID="eu-north-1_TESTPOOL"
+FAKE_AWS_ACCESS_KEY_ID="test-access-key-id"
+FAKE_AWS_SECRET_ACCESS_KEY="test-secret-access-key"
 FA_API_KEY="this_really_should_be_a_long_random_alphanumeric_value_but_this_still_works"
 FA_APPLICATION_ID="e9fdb985-9173-4e01-9d73-ac2d60d1dc8e"
 FA_TENANT_ID="d7d09513-a3f5-401c-9685-34ab6c552453"
@@ -23,7 +28,7 @@ FA_TENANT_ID="d7d09513-a3f5-401c-9685-34ab6c552453"
 cleanup() {
   status=$?
   if [ "${status:-0}" -ne 0 ]; then (cd "$COMPOSE_DIR" && docker compose logs --tail 80 2>&1) || true; fi
-  docker stop cognito-fake 2>/dev/null || true
+  docker stop fakes 2>/dev/null || true
   cd "$COMPOSE_DIR" && docker compose down -v 2>/dev/null || true
   rm -rf "$WORK_DIR"
 }
@@ -51,7 +56,7 @@ echo "Validating docker compose config..."
 (cd "$COMPOSE_DIR" && docker compose config > /dev/null)
 
 echo "Checking Lambda syntax..."
-docker run --rm -v "$PROJECT_DIR/slowMigration":/slowMigration:ro -v "$PROJECT_DIR/bulkMigration":/bulkMigration:ro -v "$SCRIPT_DIR":/tests:ro node:26 sh -c "node --check /slowMigration/index.js && node --check /bulkMigration/import.mjs && node --check /tests/fakeAwsLambda.mjs && node --check /tests/migration.spec.js"
+docker run --rm -v "$PROJECT_DIR/slowMigration":/slowMigration:ro -v "$PROJECT_DIR/bulkMigration":/bulkMigration:ro -v "$SCRIPT_DIR":/tests:ro node:26 sh -c "node --check /slowMigration/index.js && node --check /bulkMigration/import.mjs && node --check /tests/fakeAwsLambda.mjs && node --check /tests/fakeCognito.mjs && node --check /tests/slowMigration.spec.js && node --check /tests/bulkMigration.spec.js"
 
 # Connectors need a paid plan. The test requires a license and fails without one.
 # Provide the license in the shell environment variable FUSIONAUTH_LICENSE_KEY.
@@ -84,23 +89,27 @@ fi
 
 echo "Removing leftovers from previous runs..."
 (cd "$COMPOSE_DIR" && docker compose down -v 2>/dev/null || true)
-docker rm -f cognito-fake 2>/dev/null || true
+docker rm -f fakes 2>/dev/null || true
+docker rm -f playwright-test 2>/dev/null || true
 
 echo "Starting FusionAuth (licensed)..."
 (cd "$COMPOSE_DIR" && docker compose -f docker-compose.yml -f "$WORK_DIR/license.yml" up -d)
 
 wait_for "FusionAuth" fusionauth_ready
 
-echo "Starting fake AWS Lambda..."
+echo "Starting fakes..."
 FAKE_NET="$(docker inspect fa --format '{{range $net, $_ := .NetworkSettings.Networks}}{{$net}}{{end}}')"
-docker run -d --network "$FAKE_NET" --name cognito-fake --rm \
-  -p "$FAKE_PORT:$FAKE_PORT" \
+docker run -d --network "$FAKE_NET" --name fakes --network-alias fake-aws-lambda --rm \
+  -p "$FAKE_PORT:$FAKE_PORT" -p "$FAKE_COGNITO_PORT:$FAKE_COGNITO_PORT" \
   -v "$SCRIPT_DIR":/app:ro -w /app \
   -e FAKE_PORT="$FAKE_PORT" -e FAKE_AUTH_HEADER="$FAKE_AUTH_HEADER" \
   -e FAKE_LOGIN_ID="$FAKE_LOGIN_ID" -e FAKE_PASSWORD="$FAKE_PASSWORD" \
   -e FAKE_APPLICATION_ID="$FA_APPLICATION_ID" \
-  node:26 node fakeAwsLambda.mjs
+  -e FAKE_COGNITO_PORT="$FAKE_COGNITO_PORT" -e FAKE_USER_POOL_ID="$FAKE_USER_POOL_ID" \
+  -e FAKE_AWS_ACCESS_KEY_ID="$FAKE_AWS_ACCESS_KEY_ID" -e FAKE_AWS_SECRET_ACCESS_KEY="$FAKE_AWS_SECRET_ACCESS_KEY" \
+  node:26 sh -c "node fakeAwsLambda.mjs & node fakeCognito.mjs & wait"
 wait_for "fake Lambda" curl -s -o /dev/null "http://localhost:$FAKE_PORT/"
+wait_for "fake Cognito" curl -s -o /dev/null "http://localhost:$FAKE_COGNITO_PORT/__calls"
 
 echo "Running Playwright migration tests..."
 PLAYWRIGHT_STATUS=0
@@ -108,11 +117,15 @@ docker run --network host --name playwright-test --rm -e NODE_PATH=/usr/lib/node
   -e FA_API_KEY="$FA_API_KEY" -e FA_APPLICATION_ID="$FA_APPLICATION_ID" -e FA_TENANT_ID="$FA_TENANT_ID" \
   -e FAKE_PORT="$FAKE_PORT" -e FAKE_CONNECTOR_URL="$FAKE_CONNECTOR_URL" -e FAKE_AUTH_HEADER="$FAKE_AUTH_HEADER" \
   -e FAKE_LOGIN_ID="$FAKE_LOGIN_ID" -e FAKE_PASSWORD="$FAKE_PASSWORD" \
-  -v "$SCRIPT_DIR/migration.spec.js":/tests/migration.spec.js mcr.microsoft.com/playwright:v1.62.0 bash -c "npm install -g @playwright/test@1.62.0 && playwright test /tests/migration.spec.js" || PLAYWRIGHT_STATUS=$?
+  -e FAKE_COGNITO_URL="$FAKE_COGNITO_URL" -e FAKE_USER_POOL_ID="$FAKE_USER_POOL_ID" \
+  -e FAKE_AWS_ACCESS_KEY_ID="$FAKE_AWS_ACCESS_KEY_ID" -e FAKE_AWS_SECRET_ACCESS_KEY="$FAKE_AWS_SECRET_ACCESS_KEY" \
+  -v "$SCRIPT_DIR/slowMigration.spec.js":/tests/slowMigration.spec.js -v "$SCRIPT_DIR/bulkMigration.spec.js":/tests/bulkMigration.spec.js \
+  -v "$PROJECT_DIR/bulkMigration":/bulk:ro -v "$WORK_DIR":/work \
+  mcr.microsoft.com/playwright:v1.62.0 bash -c "npm install -g @playwright/test@1.62.0 && cd /tests && playwright test --workers=1" || PLAYWRIGHT_STATUS=$?
 
-echo "Fake Lambda request log:"
-docker logs cognito-fake 2>&1 || true
+echo "Fakes request log:"
+docker logs fakes 2>&1 || true
 
 if [ "$PLAYWRIGHT_STATUS" -ne 0 ]; then exit "$PLAYWRIGHT_STATUS"; fi
 
-echo "Slow migration test passed."
+echo "Migration tests passed."
