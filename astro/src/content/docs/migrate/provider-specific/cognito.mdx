@@ -66,7 +66,7 @@ If FusionAuth does not support a provider explicitly, connect with OIDC or SAML.
 Importing Cognito users from an external identity provider uses the Import API and needs no slow migration. Many steps in [Bulk Migration](#import-users-with-a-bulk-migration) apply.
 </Aside>
 
-To retrieve user information, follow [Export User Data From Cognito](#export-user-data-from-cognito).
+To retrieve user information, follow [Export and Import Users](#export-and-import-users).
 
 <SocialLoginMigration />
 
@@ -364,8 +364,7 @@ This section shows you how to do a bulk migration from AWS to FusionAuth in the 
 <Steps>
 
 1. Set Up FusionAuth
-1. Export User Data
-1. Import the Users
+1. Export and Import Users
 1. Reset Passwords
 
 </Steps>
@@ -387,160 +386,21 @@ This key needs permission to run a bulk user import. Follow the principle of lea
   <Highlight selector="[data-hl='migration-permission-import']" />
 </Screenshot>
 
-### Export User Data
+### Export and Import Users
 
-Export all available data from Cognito before you import it to FusionAuth.
+Run the script below to export every user from Cognito, convert the export to FusionAuth format, and import the result. The script pages through `list-users`, writes the converted users to `users.json`, and posts them to the [Import User API](/docs/apis/users/import). Each import request holds up to 100,000 users.
 
-<Aside type="note">
-These instructions use the `aws` command line tool. If the tool is not installed, install and configure it with [the AWS documentation](https://aws.amazon.com/cli/).
-</Aside>
+The script calls Cognito and FusionAuth over HTTPS with plain Node.js and no dependencies. Set the variables at the top of the file, then run it:
 
-Log in to the AWS console to find the User Pool Id, which looks similar to `us-east-2_ud90QwSeF`. Then list all users with the `list-users` command:
-
-```shell-session title="Listing users in a pool"
-aws cognito-idp list-users --user-pool-id us-east-2_ud90QwSeF
+```shell-session title="Running the bulk import script"
+node import.mjs
 ```
 
-```json title="list-users results"
-{
-    "Users": [
-        {
-            "Username": "05f1780a-17d4-4bba-befb-07c074a89d7b",
-            "Attributes": [
-                {
-                    "Name": "sub",
-                    "Value": "05f1780a-17d4-4bba-befb-07c074a89d7b"
-                },
-                {
-                    "Name": "website",
-                    "Value": "http://example.com"
-                },
-                {
-                    "Name": "email_verified",
-                    "Value": "true"
-                },
-                {
-                    "Name": "given_name",
-                    "Value": "testverified"
-                },
-                {
-                    "Name": "middle_name",
-                    "Value": "T"
-                },
-                {
-                    "Name": "family_name",
-                    "Value": "Testerson"
-                },
-                {
-                    "Name": "email",
-                    "Value": "testverified@example.com"
-                }
-            ],
-            "UserCreateDate": "2021-11-16T17:27:47.442000-07:00",
-            "UserLastModifiedDate": "2021-11-16T17:30:05.292000-07:00",
-            "Enabled": true,
-            "UserStatus": "CONFIRMED"
-        },
-        {
-            "Username": "06744664-df6e-48cc-9421-3d56a9732172",
-            "Attributes": [
-                {
-                    "Name": "sub",
-                    "Value": "06744664-df6e-48cc-9421-3d56a9732172"
-                },
-                {
-                    "Name": "website",
-                    "Value": "http://example.com"
-                },
-                {
-                    "Name": "given_name",
-                    "Value": "Test"
-                },
-                {
-                    "Name": "middle_name",
-                    "Value": "T"
-                },
-                {
-                    "Name": "family_name",
-                    "Value": "Testerson"
-                },
-                {
-                    "Name": "email",
-                    "Value": "test@example.com"
-                }
-            ],
-            "UserCreateDate": "2021-11-15T15:51:01.512000-07:00",
-            "UserLastModifiedDate": "2021-11-15T15:53:06.566000-07:00",
-            "Enabled": true,
-            "UserStatus": "CONFIRMED"
-        }
-    ]
-}
-```
+<ExtractedCode lang="js" src="example-cognito-migration/bulkMigration/import.mjs" title="Bulk import script" />
 
-If you have more than a few users, paginate the results. In this case, the JSON output includes a `NextToken` value:
-
-```json title="NextToken sample value"
-{
-  "Users": [ ... ],
-   "NextToken": "eyJQYWdpbmF0aW9uVG9rZW4iOiBudWxsLCAiYm90b190cnVuY2F0ZV9hbW91bnQiOiAxfQ=="
-}
-```
-
-Use that value in the next `list-users` request:
-
-```shell-session title="Listing users in a pool using pagination"
-aws cognito-idp list-users --user-pool-id us-east-2_ud90QwSeF --starting-token eyJQYWdpbmF0aW9uVG9rZW4iOiBudWxsLCAiYm90b190cnVuY2F0ZV9hbW91bnQiOiAxfQ==
-```
-
-Repeat until you retrieve all user data.
-
-Now transform the data. Use a tool like `jq` or another programming language to transform JSON from Cognito format to FusionAuth format. In addition to directly translated fields, such as from `family_name` to `lastName`, ensure that you:
-
-* Check every user has a valid email address so they can reset their password.
-* Create any registrations for users for existing FusionAuth Applications.
-* Add users to the test tenant by setting their `tenantId`.
-* Set a **user.data** field indicating these users are from a bulk import. That is, set `user.data.importSource` to `"cognito"`.
-* Set the password to a random string, such as a UUID. Set the encryption and salt methods to any valid value, because the bulk migration resets the password in the last stage.
-* Optionally use the `sub` claim from Cognito as your user Id.
-* Ensure that the email address is unique across all users imported to the same tenant.
-
-Here's an example of JSON suitable for import:
-
-<JSON title="Example Import Request JSON" src="users/import-request.json" />
-
-Each FusionAuth import JSON file holds up to 100,000 users.
-
-### Import the Users
-
-After you transform data to the format the Import Users API expects, load the user data. Place all JSON files in a directory, and update the shell script below with the directory location, the FusionAuth instance hostname, and the API key you created. Then run this shell script:
-
-```sh title="Example Import Shell Script"
-#!/bin/sh
-
-API_KEY=...
-JSON_FILE_DIR=...
-FA_HOST=...
-
-for file in $JSON_FILE_DIR/*.json; do
-  echo "Processing $file";
-  RES=`curl --max-time 600 \
-       -s -w "%{http_code}" \
-       -H "Authorization: $API_KEY" \
-       -H "Content-type: application/json" \
-       -XPOST \
-       $FA_HOST/api/user/import \
-       -d@$file`
-  if [ "$RES" -ne "200" ]; then
-    echo "Error: $RES";
-    exit 1;
-  fi
-done
-```
+The script maps Cognito attributes to FusionAuth fields, registers every user for your application, and marks each user with `user.data.migratedFrom` set to `"cognito"`. It gives every user a random password and flags `passwordChangeRequired`, because Cognito never exposes password hashes. The next section sends each user a password reset email.
 
 Also review the [Import scripts repository](https://github.com/FusionAuth/fusionauth-import-scripts) for other example scripts that process export data more thoroughly; the Auth0 import script is a good example. Pull requests to add Cognito compatibility are welcome!
-
-After you import all users, reset their passwords with a script.
 
 ### Reset Passwords
 
@@ -552,7 +412,7 @@ This script sends an email to every imported user. Ensure the SMTP server, confi
 
 Review the `Change Password` template to ensure correct messaging. For more information, see [modifying the template](/docs/email/template-reference/account/forgot-password).
 
-Retrieve the `loginId` from the Cognito JSON export files and place it in a single file. The `loginId` is either the username or the email address. Update the script below to use the API key you created in [Set Up FusionAuth for a Bulk Migration](#set-up-fusionauth-for-a-bulk-migration).
+Retrieve the `loginId` from the Cognito JSON export files and place it in a single file. The `loginId` is either the username or the email address. Update the script below to use the API key you created in [Set Up FusionAuth](#import-users-with-a-bulk-migration).
 
 The script below calls the [forgot password API](/docs/apis/users/forgot-password) for every user. The script sleeps periodically to avoid overloading the SMTP server.
 
