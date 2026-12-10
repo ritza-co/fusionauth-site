@@ -1,8 +1,8 @@
-Applications are anything a user can log in to. In FusionAuth there's no differentiation between web applications, SaaS applications, APIs and native apps. To add an application, navigate to <Breadcrumb>Applications</Breadcrumb> and click on the <Breadcrumb>Add</Breadcrumb> button. Give the application a descriptive name like <code>{props.migration_source_name} application</code>.
+Applications are anything a user can log in to. In FusionAuth there's no differentiation between web applications, SaaS applications, APIs, and native apps. To add an application, navigate to <Breadcrumb>Applications</Breadcrumb> and click on the <Breadcrumb>Add</Breadcrumb> button. Give the application a descriptive name like <code>{props.migration_source_name} application</code>.
 
 Select your new tenant, created above, in the dropdown for the **Tenant** field.
 
-Navigate to the <Breadcrumb>OAuth</Breadcrumb> tab and add an entry to **Authorized redirect URLs**. Use a dummy value such as `https://example.com`. Later, you'll need to update this to be a valid redirect URL that can take the authorization code and exchange it for a token. Learn more about this in the [FusionAuth OAuth documentation](/docs/authentication/oauth/).
+Navigate to the <Breadcrumb>OAuth</Breadcrumb> tab and add an entry to **Authorized redirect URLs**. Use a dummy value such as `https://example.com`. Be sure to click the dropdown value that appears when you enter a value into the text box, or the field won't be populated when you save. Later, you will update this to a valid redirect URL that takes the authorization code and exchanges it for a token. Learn more about this in the [FusionAuth OAuth documentation](/docs/authentication/oauth/).
 
 You shouldn't need to modify any of the other configuration options to test importing users. Save the application.
 
@@ -10,7 +10,7 @@ You shouldn't need to modify any of the other configuration options to test impo
   <Highlight selector="[data-hl='migration-redirect']" />
 </Screenshot>
 
-Next, view the application by clicking the <Breadcrumb>Select</Breadcrumb> dropdown and choosing <Breadcrumb>View</Breadcrumb>, then note the **OAuth IdP login URL**. You'll be using it to test that users can log in.
+Next, view the application by clicking the <Breadcrumb>Select</Breadcrumb> dropdown and choosing <Breadcrumb>View</Breadcrumb>, then note the **OAuth IdP login URL**. You will use it to test that users can log in.
 
 <Screenshot id="migration-application-login-url" url="/admin/application/" crop="[data-migration-window]" cropPadding={0} chrome={true} alt="Finding the login URL.">
   <Highlight selector="[data-hl='migration-login-url']" />

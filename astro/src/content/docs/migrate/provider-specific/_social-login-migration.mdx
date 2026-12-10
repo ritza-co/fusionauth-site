@@ -11,7 +11,7 @@ Your next step depends on whether the social login provider's unique identifier 
 * The Identity Provider Id is found on the corresponding [Identity Provider API documentation](/docs/apis/identity-providers/). Look for **identityProvider.id**.
 * The Identity Provider User Id is the existing social provider user identifier exported or otherwise extracted from the original system.
 
-You do not need to migrate the social network token, which may or may not be accessible. During the first login of a newly migrated user, FusionAuth uses the migrated Identity Provider User Id to find the user in the social login provider. FusionAuth then completes the login. During this process, FusionAuth stores a token on the Link, if the social provider returns one. Depending on the configuration of the social provider, users may see a prompt asking if they want to allow FusionAuth to have access to user data such as email address.
+You do not need to migrate the social network token, which may or may not be accessible. During the first login of a newly migrated user, FusionAuth uses the migrated Identity Provider User Id to find the user in the social login provider. FusionAuth then completes the login. During this process, FusionAuth stores a token on the Link, if the social provider returns one. Depending on the configuration of the social provider, users may see a prompt asking whether they want to allow FusionAuth to have access to user data such as email address.
 
 <AvailableSince since="1.28.0">
   IdP linking strategies have been available since version 1.28.0. Before that version, users were linked on email.
@@ -19,14 +19,14 @@ You do not need to migrate the social network token, which may or may not be acc
 
 When you don't have the social login provider's identifier, choose how to link the two accounts. Transparent linking is easier for the end user. Manual linking by the user is more accurate, but may be confusing.
 
-To transparently link the accounts, choose a linking strategy of `Link On Email` or `Link On Username`, which will create the user if they don't exist. When the email address at the social provider differs from the email address you imported to FusionAuth, FusionAuth creates two accounts.
+To transparently link the accounts, choose a linking strategy of `Link On Email` or `Link On Username`, which creates the user if they do not exist. When the email address at the social provider differs from the email address you imported to FusionAuth, FusionAuth creates two accounts.
 
-For example, a user has a Google account `richard@gmail.com`, but signed up for your application with `richard@fusionauth.io`. With the `Link On Email` strategy, FusionAuth creates two different accounts, because the email addresses don't match. The same holds true for usernames with the `Link on Username` strategy.
+For example, a user has a Google account `richard@gmail.com`, but signed up for your application with `richard@fusionauth.io`. With the `Link On Email` strategy, FusionAuth creates two different accounts, because the email addresses do not match. The same holds true for usernames with the `Link on Username` strategy.
 
 To prompt the user to link the accounts, choose a linking strategy of `Pending`. After the user signs into the social provider, FusionAuth prompts the user to sign into FusionAuth, which links the two accounts authoritatively.
 
 For more information, see [IdP Linking Strategies](/docs/authentication/identity-providers/linking-strategies).
 
 <Aside type="note">
-Apple only returns a user's full name the first time the user logs in. Since you have users who have already used Apple to log in to your previous authentication gateway, Apple will not provide the user's name when they log in to FusionAuth now. The only solution is to import the user's name manually from your previous database into FusionAuth.
+Apple only returns a user's full name the first time the user logs in. Since you have users who have already used Apple to log in to your previous authentication gateway, Apple does not provide the user's name when they log in to FusionAuth now. The only solution is to import the user's name manually from your previous database into FusionAuth.
 </Aside>

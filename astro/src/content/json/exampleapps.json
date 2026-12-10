@@ -216,7 +216,7 @@
     "language": "migration"
   },
   {
-    "url": "https://github.com/FusionAuth/fusionauth-example-cdk-cognito-migration",
+    "url": "https://github.com/FusionAuth/fusionauth-example-cognito-migration",
     "name": "Cognito migration",
     "description": "Code for migrating users from Amazon Cognito using a connector",
     "language": "migration"
