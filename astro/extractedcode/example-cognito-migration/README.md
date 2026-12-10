@@ -10,6 +10,8 @@ This example uses a lambda to authenticate users against Cognito. It returns the
 
 The simplest option is a Lambda Function URL. Create a Web Function in the AWS console on the `nodejs26.x` runtime, paste in [`slowMigration/index.js`](./slowMigration/index.js) with your settings, and set endpoint authentication to `NONE`.
 
+For a bulk migration, set the variables at the top of [`bulkMigration/import.mjs`](./bulkMigration/import.mjs) and run it with Node.js. It exports every user from Cognito and imports them into FusionAuth.
+
 ## More
 
 Learn more about migrating from Amazon Cognito to FusionAuth here: https://fusionauth.io/docs/migrate/provider-specific/cognito

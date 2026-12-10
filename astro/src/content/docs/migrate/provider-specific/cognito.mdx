@@ -28,7 +28,7 @@ Alternatively, perform a bulk migration and require all users to reset passwords
 
 ## Prerequisites
 
-This guide assumes basic familiarity with AWS Cognito and AWS Lambda. You can configure a slow migration using only the AWS Console (web interface), but you will need the AWS command line tool installed on your local machine to extract users for a bulk migration.
+This guide assumes basic familiarity with AWS Cognito and AWS Lambda. You can configure a slow migration using only the AWS Console (web interface). For a bulk migration, you need Node.js on your local machine.
 
 Install FusionAuth before you begin. If you have not installed FusionAuth, see [the installation guides](/docs/get-started/install). For general migration information, see the [FusionAuth migration guide](/docs/migrate/).
 
@@ -107,9 +107,9 @@ After you plan migration of other entities, set up FusionAuth to connect to Cogn
 
 ## Import Users With a Slow Migration
 
-The following subsections guide you through a slow migration. If you intend to do a bulk migration instead, rather follow the next section: [Import Users With a Bulk Migration](#import-users-with-a-bulk-migration)
+The following subsections guide you through a slow migration. If you intend to do a bulk migration instead, follow the next section: [Import Users With a Bulk Migration](#import-users-with-a-bulk-migration)
 
-This section shows you how to migrate from AWS to FusionAuth in the following steps below.
+This section shows you how to migrate from AWS to FusionAuth in the following steps:
 
 <Steps>
 
@@ -239,13 +239,13 @@ If authentication succeeds, the response is similar to this, with differences ba
 
 If the authorization header or account credentials are incorrect, the API returns an empty body and an HTTP status code. View the status code by running `curl` with the `-vv` switch.
 
-To debug errors, open CloudWatch in the AWS web console and browse to <Breadcrumb>Logs -> Log Management -> /aws/lambda/web/login -> Log streams</Breadcrumb>. Paste all the log messages for the failed curl command into an LLM for help.
+To debug errors, open CloudWatch in the AWS web console and browse to <Breadcrumb>Logs -> Log Management -> /aws/lambda/web/login -> Log streams</Breadcrumb>. Review the log messages for the failed request.
 
 ### Set Up the Connector
 
-Now set up a Connector to use the Lambda you created. (If you have multiple Cognito User Pools, set up multiple Connectors).
+Now set up a Connector to use the Lambda you created. If you have multiple Cognito User Pools, set up multiple Connectors.
 
-Log back in to the FusionAuth Admin UI if needed.
+If needed, log in to the FusionAuth Admin UI again.
 
 <PlanBlurb plan="starter" />
 
@@ -265,7 +265,7 @@ Configure the Connector:
 * Set the **Authentication URL** to the Lambda endpoint URL created above (e.g. https://71t6w1hnhcy9567m.tmc.lambda-web.eu-north-1.on.aws/).
 * Navigate to the <Breadcrumb>Headers</Breadcrumb> tab. Add the custom header value the AWS Lambda requires. Unless you modified the code, the header name is `Authorization` and the value matches the authorization you used in the curl command earlier.
 
-At the end, you should have a screen like this:
+The completed Connector looks similar to this:
 
 <Screenshot id="migration-cognito-connector" url="/admin/connector/add/Generic" height={1100} crop="[data-migration-window]" cropPadding={0} chrome={true} alt="Configuring a Generic Connector." />
 
@@ -289,7 +289,7 @@ After configuration, the Policy entry form looks similar to this:
 
 Save the policy.
 
-Move the Connector Policy to the top by pushing the up arrow on the page. With this configuration, FusionAuth checks all users against this Connector on first encounter. When users log in, FusionAuth migrates them to the FusionAuth user database.
+Move the Connector Policy to the top by selecting the up arrow on the page. Policies run from top to bottom, so the Connector must come first. With this configuration, FusionAuth checks each user against this Connector the first time they log in. When users log in, FusionAuth migrates them to the FusionAuth user database.
 
 <Screenshot id="migration-cognito-connector-added" url="/admin/tenant/edit/25c9d123-8a79-4edd-9f76-8dd9c806b0f3#connectors" showHash crop="[data-migration-window]" cropPadding={0} height={1100} chrome={true} alt="Cognito Connector policy added and in list." />
 
@@ -314,7 +314,7 @@ Enter credentials for a Cognito user account; use the same account you used to t
 <Aside type="note">
 After a successful test login, the browser redirects to a URL like `https://example.com/?code=FlZF97WIYLNxt4SGD_22qvpRh4fZ6kg_N89ZbBAy1E4&locale=fr&userState=Authenticated`. This redirect occurs because no web application handles the authorization code redirect yet.
 
-That step is important but outside the scope of this guide. For an example, follow a [quickstart](/docs/quickstarts/).
+Handling the redirect in your application is outside the scope of this guide. For an example, follow a [quickstart](/docs/quickstarts/).
 </Aside>
 
 ### Verify the Migration
@@ -323,7 +323,7 @@ That step is important but outside the scope of this guide. For an example, foll
 
 At this point, migration of the user from Cognito to FusionAuth is complete. All further profile and password changes the user does will be made to the FusionAuth database, not AWS.
 
-If migration or login fails, troubleshoot in the Admin UI. Enable the **Enable debug logging** field in the Connector configuration: navigate to <Breadcrumb>Settings -> Connectors</Breadcrumb> and edit the Generic Connector you added.
+If migration or login fails, troubleshoot in the Admin UI. Select **Enable debug logging** in the Connector configuration: navigate to <Breadcrumb>Settings -> Connectors</Breadcrumb> and edit the Generic Connector you added.
 
 After you enable enhanced debug messages, log in again with the test user. In the Admin UI, navigate to <Breadcrumb>System -> Event Log</Breadcrumb> and review the messages.
 
@@ -385,7 +385,7 @@ Next, create an API key. The import script uses this key. Navigate to <Breadcrum
 
 <Screenshot id="migration-api-key-add" url="/admin/api-key/add" crop="[data-migration-window]" cropPadding={0} height={1400} chrome={true} alt="Adding an API key." />
 
-This key needs permission to run a bulk user import. Follow the principle of least privilege and grant `POST` to the `/api/user/import` endpoint and `POST` to the `/api/user/change-password` endpoint. Record the API key string for use below.
+This key needs permission to run a bulk user import. Follow the principle of least privilege and grant `POST` to the `/api/user/import` endpoint and `POST` to the `/api/user/forgot-password` endpoint. Record the API key string for use below.
 
 <Screenshot id="migration-api-key-permissions-change-password" url="/admin/api-key/add" crop="[data-migration-window]" cropPadding={0} chrome={true} height={1100} alt="Setting API key permissions.">
   <Highlight selector="[data-hl='migration-permission-change-password']" />
@@ -394,23 +394,21 @@ This key needs permission to run a bulk user import. Follow the principle of lea
 
 ### Export and Import Users
 
-You will run the script shown below to export all AWS users into FusionAuth.
-
-The script needs an AWS access key. To get one, do the following in the AWS web console:
+The script below exports all users from AWS into FusionAuth. The script needs an AWS access key. To get one, do the following in the AWS web console:
 
 1. Open <Breadcrumb>IAM → Users</Breadcrumb>. Pick your user.
-1. <Breadcrumb>Permissions policies → Add permissions → Attach policies directly</Breadcrumb>. Add `AmazonCognitoReadOnly`.
-1. <Breadcrumb>Security credentials tab → Access keys → Create access key → choose Command Line Interface</Breadcrumb>. Create.
-1. In your terminal, set your secret and secret Id shown in AWS as environment variables before you run the script. Change the values and run the commands below:
+2. <Breadcrumb>Permissions policies → Add permissions → Attach policies directly</Breadcrumb>. Add `AmazonCognitoReadOnly`.
+3. <Breadcrumb>Security credentials tab → Access keys → Create access key → choose Command Line Interface</Breadcrumb>. Create.
+4. In your terminal, export the access key Id and secret access key shown in AWS as environment variables before you run the script. Change the values and run the commands below:
 
 ```shell-session
 export AWS_ACCESS_KEY_ID=FERAAQSFDA2
 export AWS_SECRET_ACCESS_KEY=yO24S63/hNqyz6Z
 ```
 
-Then run the script below to export every user from Cognito, convert the export to FusionAuth format, and import the result. The script pages through the AWS `list-users` function, writes the converted users to `users.json`, and posts them to the [Import User API](/docs/apis/users/import). Each import request holds up to 100,000 users.
+Then run the script below to export every user from Cognito, convert the export to FusionAuth format, and import the result. The script pages through the `ListUsers` API, writes the converted users to `users.json`, and posts them to the [Import User API](/docs/apis/users/import). Each import request holds up to 100,000 users.
 
-The script calls Cognito and FusionAuth over HTTPS with plain Node.js and no dependencies. Set the variables at the top of the file, edit any FusionAuth user data mappings you want, then run the script:
+The script calls Cognito and FusionAuth over HTTPS with plain Node.js and no dependencies. Set the variables at the top of the file,  edit any FusionAuth user data mappings you want in `getFusionauthUserFromAwsUser()`, then run the script:
 
 ```shell-session title="Running the bulk import script"
 node import.mjs
@@ -418,7 +416,7 @@ node import.mjs
 
 <ExtractedCode lang="js" src="example-cognito-migration/bulkMigration/import.mjs" title="Bulk import script" />
 
-The script maps Cognito attributes to FusionAuth fields, registers every user for your application, and marks each user with `user.data.migratedFrom` set to `"cognito"`. It gives every user a random password and flags `passwordChangeRequired`, because Cognito never exposes password hashes. The next section sends each user a password reset email.
+The script maps Cognito attributes to FusionAuth fields, registers every user for your application, and marks each user with `user.data.migratedFrom` set to `"cognito"`. It gives every user a random password and flags `passwordChangeRequired`, because Cognito never exposes password hashes. The next section covers password resets.
 
 Also review the [Import scripts repository](https://github.com/FusionAuth/fusionauth-import-scripts) for other example scripts that process export data more thoroughly; the Auth0 import script is a good example.
 
@@ -432,9 +430,13 @@ This script sends an email to every imported user. Ensure the SMTP server, confi
 
 Review the `Change Password` template to ensure correct messaging. For more information, see [modifying the template](/docs/email/template-reference/account/forgot-password).
 
-Retrieve the `loginId` from the Cognito JSON export files and place it in a single file. The `loginId` is either the username or the email address. Update the script below to use the API key you created in [Set Up FusionAuth](#import-users-with-a-bulk-migration).
+Retrieve the `loginId` for every user from `users.json` and place them in a single file. The `loginId` is either the username or the email address. For example:
 
-The script below calls the [forgot password API](/docs/apis/users/forgot-password) for every user. The script sleeps periodically to avoid overloading the SMTP server.
+```shell-session title="Extracting loginIds from the import file"
+jq -r '.users[].email' users.json > loginIds.txt
+```
+
+Update the script below to use the API key you created in [Set Up FusionAuth](#import-users-with-a-bulk-migration). It calls the [forgot password API](/docs/apis/users/forgot-password) for every user. The script sleeps periodically to avoid overloading the SMTP server.
 
 ```shell title="Example User Password Reset"
 #!/bin/bash
@@ -445,7 +447,7 @@ FA_HOST=...
 for loginId in `cat $LOGIN_ID_FILE`; do
   sleep $[( $RANDOM % 10 > 8)] # sleeps 1 second ~10% of the time
   RES=`curl --max-time 600 \
-       -s -w "%{http_code}" \
+       -s -o /dev/null -w "%{http_code}" \
        -H "Authorization: $API_KEY" \
        -H "Content-type: application/json" \
        -XPOST \
@@ -458,7 +460,7 @@ for loginId in `cat $LOGIN_ID_FILE`; do
 done
 ```
 
-The process imports user data and enables users to reset passwords to a known value.
+The process imports user data and enables users to reset passwords.
 
 ### What to Do Next
 

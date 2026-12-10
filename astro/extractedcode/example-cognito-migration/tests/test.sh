@@ -51,7 +51,7 @@ echo "Validating docker compose config..."
 (cd "$COMPOSE_DIR" && docker compose config > /dev/null)
 
 echo "Checking Lambda syntax..."
-docker run --rm -v "$PROJECT_DIR/slowMigration":/slowMigration:ro -v "$SCRIPT_DIR":/tests:ro node:26 sh -c "node --check /slowMigration/index.js && node --check /tests/fakeAwsLambda.mjs && node --check /tests/migration.spec.js"
+docker run --rm -v "$PROJECT_DIR/slowMigration":/slowMigration:ro -v "$PROJECT_DIR/bulkMigration":/bulkMigration:ro -v "$SCRIPT_DIR":/tests:ro node:26 sh -c "node --check /slowMigration/index.js && node --check /bulkMigration/import.mjs && node --check /tests/fakeAwsLambda.mjs && node --check /tests/migration.spec.js"
 
 # Connectors need a paid plan. The test requires a license and fails without one.
 # Provide the license in the shell environment variable FUSIONAUTH_LICENSE_KEY.
