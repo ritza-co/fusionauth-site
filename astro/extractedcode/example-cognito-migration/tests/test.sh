@@ -12,6 +12,7 @@ READINESS_TIMEOUT=300
 WORK_DIR="$(mktemp -d)"
 
 FAKE_PORT=3100
+FAKE_CONNECTOR_URL="http://cognito-fake:3100/"
 FAKE_AUTH_HEADER="2687EE95-AF19-4CE6-A8BD-963139DED32E"
 FAKE_LOGIN_ID="test@example.com"
 FAKE_PASSWORD="Password1!"
@@ -75,25 +76,43 @@ services:
       - $WORK_DIR/kickstart.json:/usr/local/fusionauth/kickstart/kickstart.json:ro
 EOF
 
+echo "Checking for running FusionAuth containers..."
+if [ -n "$(docker ps -q --filter "name=^faDb$" --filter "name=^fa$")" ]; then
+  echo "fa or faDb is already running. Stop it first." >&2
+  exit 1
+fi
+
+echo "Removing leftovers from previous runs..."
+(cd "$COMPOSE_DIR" && docker compose down -v 2>/dev/null || true)
+docker rm -f cognito-fake 2>/dev/null || true
+
 echo "Starting FusionAuth (licensed)..."
 (cd "$COMPOSE_DIR" && docker compose -f docker-compose.yml -f "$WORK_DIR/license.yml" up -d)
 
 wait_for "FusionAuth" fusionauth_ready
 
 echo "Starting fake AWS Lambda..."
-docker run -d --network host --name cognito-fake --rm \
+FAKE_NET="$(docker inspect fa --format '{{range $net, $_ := .NetworkSettings.Networks}}{{$net}}{{end}}')"
+docker run -d --network "$FAKE_NET" --name cognito-fake --rm \
+  -p "$FAKE_PORT:$FAKE_PORT" \
   -v "$SCRIPT_DIR":/app:ro -w /app \
   -e FAKE_PORT="$FAKE_PORT" -e FAKE_AUTH_HEADER="$FAKE_AUTH_HEADER" \
   -e FAKE_LOGIN_ID="$FAKE_LOGIN_ID" -e FAKE_PASSWORD="$FAKE_PASSWORD" \
   -e FAKE_APPLICATION_ID="$FA_APPLICATION_ID" \
   node:26 node fakeAwsLambda.mjs
-wait_for "fake Lambda" curl -sf "http://localhost:$FAKE_PORT/" -H "Authorization: wrong"
+wait_for "fake Lambda" curl -s -o /dev/null "http://localhost:$FAKE_PORT/"
 
 echo "Running Playwright migration tests..."
+PLAYWRIGHT_STATUS=0
 docker run --network host --name playwright-test --rm -e NODE_PATH=/usr/lib/node_modules \
   -e FA_API_KEY="$FA_API_KEY" -e FA_APPLICATION_ID="$FA_APPLICATION_ID" -e FA_TENANT_ID="$FA_TENANT_ID" \
-  -e FAKE_PORT="$FAKE_PORT" -e FAKE_AUTH_HEADER="$FAKE_AUTH_HEADER" \
+  -e FAKE_PORT="$FAKE_PORT" -e FAKE_CONNECTOR_URL="$FAKE_CONNECTOR_URL" -e FAKE_AUTH_HEADER="$FAKE_AUTH_HEADER" \
   -e FAKE_LOGIN_ID="$FAKE_LOGIN_ID" -e FAKE_PASSWORD="$FAKE_PASSWORD" \
-  -v "$SCRIPT_DIR/migration.spec.js":/tests/migration.spec.js mcr.microsoft.com/playwright:v1.62.0 bash -c "npm install -g @playwright/test@1.62.0 && playwright test /tests/migration.spec.js"
+  -v "$SCRIPT_DIR/migration.spec.js":/tests/migration.spec.js mcr.microsoft.com/playwright:v1.62.0 bash -c "npm install -g @playwright/test@1.62.0 && playwright test /tests/migration.spec.js" || PLAYWRIGHT_STATUS=$?
+
+echo "Fake Lambda request log:"
+docker logs cognito-fake 2>&1 || true
+
+if [ "$PLAYWRIGHT_STATUS" -ne 0 ]; then exit "$PLAYWRIGHT_STATUS"; fi
 
 echo "Slow migration test passed."

@@ -13,7 +13,9 @@ const server = http.createServer((req, res) => {
   let body = "";
   req.on("data", (chunk) => { body += chunk; });
   req.on("end", () => {
-    if (req.headers["authorization"] !== headerValue) {
+    const authorized = req.headers["authorization"] === headerValue;
+    console.log(JSON.stringify({ method: req.method, authorized, body }));
+    if (!authorized) {
       res.writeHead(401);
       return res.end();
     }
@@ -26,7 +28,10 @@ const server = http.createServer((req, res) => {
             data: { migratedDate: new Date(), migratedFrom: "cognito" },
             username: loginId,
             email: loginId,
-            id: "fake-user-id",
+            firstName: "Test",
+            fullName: "Test User",
+            lastName: "User",
+            id: "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11",
             verified: true,
             active: true,
             registrations: [{ applicationId }]

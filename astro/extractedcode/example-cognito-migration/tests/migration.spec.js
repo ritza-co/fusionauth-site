@@ -1,10 +1,15 @@
 const { test, expect } = require('@playwright/test');
+const crypto = require('crypto');
+
+// Any verifier works here. The test asserts the login redirect, never the token exchange.
+const CODE_CHALLENGE = crypto.createHash('sha256').update('migration-spec-verifier').digest('base64url');
 
 const FA_URL = 'http://localhost:9011';
 const API_KEY = process.env.FA_API_KEY;
 const APPLICATION_ID = process.env.FA_APPLICATION_ID;
 const TENANT_ID = process.env.FA_TENANT_ID;
 const FAKE_URL = `http://localhost:${process.env.FAKE_PORT || '3100'}/`;
+const FAKE_CONNECTOR_URL = process.env.FAKE_CONNECTOR_URL || FAKE_URL;
 const FAKE_AUTH_HEADER = process.env.FAKE_AUTH_HEADER;
 const FAKE_LOGIN_ID = process.env.FAKE_LOGIN_ID;
 const FAKE_PASSWORD = process.env.FAKE_PASSWORD;
@@ -53,28 +58,25 @@ test('create Connector and put its policy first', async ({ request }) => {
       connector: {
         name: 'Cognito migration test',
         type: 'Generic',
-        data: {
-          authenticationURL: FAKE_URL.replace('localhost', 'host.docker.internal'),
-          connectTimeout: 1000,
-          readTimeout: 2000,
-          headers: { Authorization: FAKE_AUTH_HEADER },
-        },
+        authenticationURL: FAKE_CONNECTOR_URL,
+        connectTimeout: 1000,
+        readTimeout: 2000,
+        headers: { Authorization: FAKE_AUTH_HEADER },
       },
     },
   });
-  expect(created.status()).toBe(200);
+  expect(created.status()).toBe(200, await created.text());
   const connectorId = (await created.json()).connector.id;
   const policy = await request.patch(`${FA_URL}/api/tenant/${TENANT_ID}`, {
     headers: { Authorization: API_KEY },
     data: {
       tenant: {
-        connectorPolicy: {
-          connectorPolicies: [{ connectorId, domains: ['*'], migrate: true }],
-        },
+        connectorPolicies: [{ connectorId, domains: ['*'], migrate: true }],
       },
     },
   });
   expect(policy.status()).toBe(200);
+
   const app = await request.patch(`${FA_URL}/api/application/${APPLICATION_ID}`, {
     headers: { Authorization: API_KEY },
     data: {
@@ -89,10 +91,11 @@ test('create Connector and put its policy first', async ({ request }) => {
 test('Cognito test user migrates on first login', async ({ page, request }) => {
   const dumpDiagnostics = trackPageDiagnostics(page);
   try {
-    await page.goto(`${FA_URL}/oauth2/authorize?client_id=${APPLICATION_ID}&response_type=code&redirect_uri=https://example.com`);
+    await page.goto(`${FA_URL}/oauth2/authorize?client_id=${APPLICATION_ID}&response_type=code&redirect_uri=https://example.com&code_challenge=${CODE_CHALLENGE}&code_challenge_method=S256`);
     await page.waitForURL(/localhost:9011/, { timeout: 15000 });
-    await page.getByPlaceholder('Login').fill(FAKE_LOGIN_ID);
-    await page.getByPlaceholder('Password').fill(FAKE_PASSWORD);
+    await page.waitForLoadState('networkidle', { timeout: 15000 });
+    await page.getByLabel('Login').fill(FAKE_LOGIN_ID);
+    await page.getByLabel('Password').fill(FAKE_PASSWORD);
     await page.getByRole('button', { name: 'Submit' }).click();
     await page.waitForURL(/example\.com\/\?code=/, { timeout: 15000 });
     expect(page.url()).toContain('userState=Authenticated');
