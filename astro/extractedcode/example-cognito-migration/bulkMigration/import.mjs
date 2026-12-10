@@ -1,16 +1,14 @@
 import { writeFileSync } from "node:fs";
 import { createHash, createHmac, randomUUID } from "node:crypto";
 
-// Set the values below, then run: node import.mjs
-// AWS keys can also come from the environment variables the AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY
 const userPoolId = "eu-north-1_Ba3hpygkO";
 const awsRegion = "eu-north-1";
-const awsAccessKeyId = process.env.AWS_ACCESS_KEY_ID || "REPLACE_WITH_ACCESS_KEY_ID";
-const awsSecretAccessKey = process.env.AWS_SECRET_ACCESS_KEY || "REPLACE_WITH_SECRET_ACCESS_KEY";
 const fusionAuthHost = "http://localhost:9011";
 const fusionAuthApiKey = "this_really_should_be_a_long_random_alphanumeric_value_but_this_still_works";
 const fusionAuthTenantId = "d7d09513-a3f5-401c-9685-34ab6c552453";
 const fusionAuthApplicationId = "e9fdb985-9173-4e01-9d73-ac2d60d1dc8e";
+const awsAccessKeyId = process.env.AWS_ACCESS_KEY_ID || "REPLACE_WITH_ACCESS_KEY_ID";
+const awsSecretAccessKey = process.env.AWS_SECRET_ACCESS_KEY || "REPLACE_WITH_SECRET_ACCESS_KEY"; // AWS keys can also come from the environment variables the AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY
 
 await go();
 
@@ -109,7 +107,6 @@ async function importUsers(users) {
         process.exit(1);
     }
 }
-
 
 function sha256Hex(data) { return createHash("sha256").update(data, "utf8").digest("hex"); }
 
