@@ -1,21 +1,16 @@
 ---
 title: WordPress
-description: QuickStart integration of WordPress application with FusionAuth.
+description: Learn how to add FusionAuth login to a WordPress site with OpenID Connect.
 tags: wordpress quickstart, wordpress authentication, wordpress sso, wordpress login, cms authentication
 htmlTitle: FusionAuth QuickStart for WordPress
-codeRoot: https://raw.githubusercontent.com/FusionAuth/fusionauth-quickstart-wordpress-web/main
 icon: /img/icons/wordpress.svg
 ---
 import QuickstartWithAiAgent from 'src/content/docs/quickstarts/_quickstart-with-ai-agent.mdx';
-import Field from 'src/components/Field.astro';
-import Intro from 'src/components/quickstarts/Intro.astro';
-import {Content as LoginArchitectureWeb} from 'src/content/docs/quickstarts/_login-architecture-web.mdx';
 import NextSteps from 'src/components/quickstarts/NextSteps.astro';
-import QuickstartTshirtCTA from 'src/components/quickstarts/QuickstartTshirtCTA.astro'
-
-<Intro technology="WordPress" repositoryUrl="https://github.com/FusionAuth/fusionauth-quickstart-wordpress-web"/>
 
 <QuickstartWithAiAgent />
+
+This QuickStart explains how to add FusionAuth login to a WordPress site with OpenID Connect. You'll set up WordPress and FusionAuth with Docker, connect them with an OpenID Connect plugin, and restrict pages to logged-in users.
 
 ## Prerequisites
 
@@ -30,10 +25,6 @@ All instructions are for WordPress version 7, which will always run in Docker su
 - [Simple Page Access Restriction](https://wordpress.org/plugins/simple-page-access-restriction)
 - [Hide Admin Bar from Non-Admins](https://wordpress.org/plugins/hide-admin-bar-from-non-admins)
 - [Remove Dashboard Access](https://wordpress.org/plugins/remove-dashboard-access-for-non-admins)
-
-## General Architecture
-
-<LoginArchitectureWeb />
 
 ## Getting Started
 
@@ -80,7 +71,7 @@ FusionAuth will be initially configured with these settings:
 You can log in to the [FusionAuth Admin UI](http://localhost:9011/admin) and look around if you want to, but with Docker and [[Kickstart]], everything will already be configured correctly.
 
 <Aside type="note">
-  If you want to see where the FusionAuth values came from, they can be found in the [FusionAuth app](http://localhost:9011/admin). The tenant Id is found on the Tenants page. To see the Client Id and Client Secret, go to the Applications page and click the `View` icon under the actions for the ChangeBank application. You'll find the Client Id and Client Secret values in the `OAuth configuration` section.
+  If you want to see where the FusionAuth values came from, they can be found in the [FusionAuth app](http://localhost:9011/admin). The tenant Id is found on the Tenants page. To see the Client Id and Client Secret, go to the Applications page and click the `View` icon under the actions for the Example app. You'll find the Client Id and Client Secret values in the `OAuth configuration` section.
 </Aside>
 
 <Aside type="caution">
@@ -113,7 +104,7 @@ Choose `English (United States)` and click <Breadcrumb>Continue</Breadcrumb>.
 
 On the next page:
 
-- Set **Site Title** to `Change Bank`.
+- Set **Site Title** to `My WordPress Site`.
 - Set **Username** to `admin` and **Password** to `password`.
 - Enable **Confirm use of weak password**.
 - Set **Your Email** to `admin@example.com`.
@@ -127,7 +118,7 @@ On the next page:
   For instance, to complete the site installation above, you could instead run this command:
 
   ```shell-session
-  docker compose exec cli wp core install --url="http://localhost:3000" --title="Change Bank" --admin_user="admin" --admin_password="password" --admin_email="admin@example.com" --skip-email
+  docker compose exec cli wp core install --url="http://localhost:3000" --title="My WordPress Site" --admin_user="admin" --admin_password="password" --admin_email="admin@example.com" --skip-email
   ```
 </Aside>
 
@@ -148,9 +139,8 @@ WordPress doesn't include a blank page template by default. Create one, so your 
 
 ### Create Placeholder Pages
 
-Before you do any FusionAuth work, you'll create three placeholder pages:
+Before you do any FusionAuth work, you'll create two placeholder pages:
 - A home page that anonymous users can see.
-- A make change page that only logged in users can see.
 - An account page that only logged in users can see.
 
 Under <Breadcrumb>Settings -> Permalinks</Breadcrumb>, change **Permalink structure** to `Post name` and click <Breadcrumb>Save Changes</Breadcrumb>. This sets page URLs to be more human-readable than the default numbered URLs.
@@ -170,9 +160,9 @@ Now create new blank pages:
 - Under <Breadcrumb>Page</Breadcrumb> on the far right, view the **Template** field and modify it. Do so by clicking <Breadcrumb>Pages - Change Template</Breadcrumb>, and select <Breadcrumb>Blank</Breadcrumb>.
 - Click <Breadcrumb>Publish</Breadcrumb>, confirm, and note the URL has been updated to one you can browse to.
 - Click the <Breadcrumb>WP</Breadcrumb> icon on the top left to return to the pages screen.
-- Repeat these steps to create and publish two more pages, one with the title `Account` and one with the title `Change`.
+- Repeat these steps to create and publish one more page with the title `Account`.
 
-You now have three blank pages.
+You now have two blank pages.
 
 ![Add page](/img/quickstarts/quickstart-wordpress-web/home.png)
 
@@ -182,7 +172,7 @@ Browse to <Breadcrumb>Settings -> Reading</Breadcrumb>. Change **Your homepage d
 
 ## Authentication
 
-You now have a basic WordPress site with three blank pages. Currently, a user authenticates against the WordPress user database. Next, you will enable WordPress to use FusionAuth for authentication so that your users can use the same FusionAuth login credentials with this site as any future sites you make or other applications.
+You now have a basic WordPress site with two blank pages. Currently, a user authenticates against the WordPress user database. Next, you will enable WordPress to use FusionAuth for authentication so that your users can use the same FusionAuth login credentials with this site as any future sites you make or other applications.
 
 On the WordPress dashboard, click <Breadcrumb>Plugins -> Add new</Breadcrumb>. In the search box on the right, paste `OpenID Connect Generic Client`. On the first plugin in the results, by daggerhart, click <Breadcrumb>Install Now</Breadcrumb>, then <Breadcrumb>Activate</Breadcrumb>.
 
@@ -240,7 +230,7 @@ At <Breadcrumb>Plugins -> Add New</Breadcrumb>, search for `simple page access r
 
 ![Restrict pages](/img/quickstarts/quickstart-wordpress-web/page-restrict.png)
 
-Back in <Breadcrumb>Pages</Breadcrumb>, for both the account and change pages, click <Breadcrumb>Edit</Breadcrumb>, enable <Breadcrumb>For Logged-In Users Only</Breadcrumb> at the bottom right, and click <Breadcrumb>Update</Breadcrumb>. Now if you log out and browse to either page, you won't be able to view it.
+Back in <Breadcrumb>Pages</Breadcrumb>, for the account page, click <Breadcrumb>Edit</Breadcrumb>, enable <Breadcrumb>For Logged-In Users Only</Breadcrumb> at the bottom right, and click <Breadcrumb>Update</Breadcrumb>. Now if you log out and browse to the page, you won't be able to view it.
 
 ![Page settings](/img/quickstarts/quickstart-wordpress-web/for-logged-in.png)
 
@@ -266,7 +256,7 @@ Now when you log in as `richard@example.com`, the admin bar will not be visible.
 
 ## Customization
 
-You now have everything you need to configure FusionAuth authentication on your site. To complete this demonstration application, you'll add some content to the three blank pages. There are many ways to create custom pages on WordPress, including:
+You now have everything you need to configure FusionAuth authentication on your site. To complete this demonstration application, you'll add some content to the two blank pages. There are many ways to create custom pages on WordPress, including:
 
 - Editing the theme.
 - Making a child theme and editing that.
@@ -275,27 +265,17 @@ You now have everything you need to configure FusionAuth authentication on your 
 - Making custom blocks.
 - Making custom plugins.
 
-The easiest way to demonstrate the ChangeBank sample pages is to paste custom content into a plugin, but pasting into a plugin is not the most maintainable solution for a real site. If your site is large or complex, take the time to study custom themes and create your own.
+The easiest way to demonstrate the sample pages is to paste custom content into a plugin, but pasting into a plugin is not the most maintainable solution for a real site. If your site is large or complex, take the time to study custom themes and create your own.
 
 For now, search for and add the plugins "Shortcoder" by vaakash and "Snippet Shortcodes" by YeKen.
 
-### Add an Image
-
-Browse to <Breadcrumb>Media</Breadcrumb> in the sidebar. Click <Breadcrumb>Add New</Breadcrumb> and select `money.jpg` from the `complete-application` directory.
-
-![Add image](/img/quickstarts/quickstart-wordpress-web/media.png)
-
-Click on the image once it has been uploaded. Copy the "File URL" to use later. It should look like `http://localhost:3000/wp-content/uploads/2023/09/money.jpg`.
-
 ### Add Custom Page Shortcodes
 
-You'll now create three shortcodes with the HTML, CSS, and JavaScript for each page.
+You'll now create two shortcodes, one for each page.
 
 Browse to <Breadcrumb>Shortcoder</Breadcrumb>. Click <Breadcrumb>Create shortcode</Breadcrumb>. In the title box at the top, enter `home`. In the text box below, copy and paste the following code.
 
 <ExtractedCode src="quickstart-wordpress-web/complete-application/home.html" lang="html"/>
-
-In the `<img src` at the bottom of this code, enter the file URL for the money image you uploaded.
 
 Click <Breadcrumb>Publish</Breadcrumb>.
 
@@ -305,33 +285,23 @@ Click <Breadcrumb>Create shortcode</Breadcrumb> again. In the title box at the t
 
 Click <Breadcrumb>Publish</Breadcrumb>.
 
-Click <Breadcrumb>Create shortcode</Breadcrumb> again. In the title box at the top, enter `change`. In the text box below, copy and paste the following code.
-
-<ExtractedCode src="quickstart-wordpress-web/complete-application/change.html" lang="html"/>
-
-Click <Breadcrumb>Publish</Breadcrumb>.
-
 In the <Breadcrumb>All shortcodes</Breadcrumb> tab of the Shortcoder plugin, you can see the shortcodes of each page, like `[sc name="home"][/sc]`. You'll use these codes to link the custom code to the actual page.
 
 ### Add Email Shortcode Plugin
 
-Add the plugin "Snippet Shortcodes" by Yeken. This plugin enables the shortcode `[sv slug="sc-user-email"]`, which you might have noticed in the HTML of the account and change pages. The shortcode displays the user's email on the page.
+Add the plugin "Snippet Shortcodes" by Yeken. This plugin enables the shortcode `[sv slug="sc-user-email"]`, which you might have noticed in the HTML of the account page. The shortcode displays the user's email on the page.
 
 ### Add the Shortcodes to the Pages
 
-Now you can use these shortcodes on the three pages. Browse to <Breadcrumb>Pages</Breadcrumb> and edit the account page. Click the hamburger menu at the top right and select <Breadcrumb>Code editor</Breadcrumb>. In the text box under the page title box, copy and paste the shortcode associated with account page which should look like `[sc name="account"][/sc]` and click <Breadcrumb>Update</Breadcrumb>.
+Now you can use these shortcodes on the two pages. Browse to <Breadcrumb>Pages</Breadcrumb> and edit the account page. Click the hamburger menu at the top right and select <Breadcrumb>Code editor</Breadcrumb>. In the text box under the page title box, copy and paste the shortcode associated with account page which should look like `[sc name="account"][/sc]` and click <Breadcrumb>Update</Breadcrumb>.
 
 Go back to the page list and edit the home page. Paste `[sc name="home"][/sc]` and click <Breadcrumb>Update</Breadcrumb>.
-
-Edit the change page, paste `[sc name="change"][/sc]`, and click <Breadcrumb>Update</Breadcrumb>.
 
 Each of your previously blank pages now displays the custom HTML and CSS you added to the Shortcoder custom shortcodes.
 
 ## Run the Application
 
-The demonstration application is now complete. Log out. Verify that you can't browse to the [account page](http://localhost:3000/account). Log in using `richard@example.com` and `password`. The make change page will allow you to enter a dollar amount to see how many nickels and pennies you will get.
-
-<QuickstartTshirtCTA/>
+The demonstration application is now complete. Log out. Verify that you can't browse to the [account page](http://localhost:3000/account). Log in using `richard@example.com` and `password` to see the account page.
 
 ## Next Steps
 
