@@ -67,7 +67,7 @@ test('WordPress OIDC login via FusionAuth', async ({ page }) => {
 
     await page.waitForURL(/localhost:3000\/account/);
 
-    await expect(page.getByText('richard@example.com')).toBeVisible();
+    await expect(page.getByText('richard@example.com', { exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: /Logout/i })).toBeVisible();
 
     await page.getByRole('link', { name: /Logout/i }).click();
@@ -146,8 +146,8 @@ test('After login, user is redirected to /account', async ({ page }) => {
 
     await page.waitForURL(/localhost:3000\/account/);
 
-    await expect(page.getByText('richard@example.com')).toBeVisible();
-    await expect(page.getByRole('heading', { name: /Your profile/i })).toBeVisible();
+    await expect(page.getByText('richard@example.com', { exact: true })).toBeVisible();
+    await expect(page.getByText('Name:', { exact: true })).toBeVisible();
     await expect(page.getByText(/Richard Hendricks/)).toBeVisible();
   } catch (error) {
     await dumpDiagnostics();
