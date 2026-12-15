@@ -76,15 +76,6 @@
       }
     },
     {
-      "method": "PATCH",
-      "url": "/api/tenant/#{defaultTenantId}",
-      "body": {
-        "tenant": {
-          "issuer": "http://host.docker.internal:9011"
-        }
-      }
-    },
-    {
       "method": "POST",
       "url": "/api/application/#{applicationId}",
       "tenantId": "#{defaultTenantId}",
@@ -142,7 +133,7 @@
       "body": {
         "sourceThemeId": "75a068fd-e94b-451a-9aeb-3ddb9a3b5987",
         "theme": {
-          "name": "Thymeleaf theme"
+          "name": "Quick Start Theme"
         }
       }
     },
@@ -160,7 +151,8 @@
       "url": "/api/tenant/#{defaultTenantId}",
       "body": {
         "tenant": {
-          "themeId": "#{newThemeId}"
+          "themeId": "#{newThemeId}",
+          "issuer": "http://host.docker.internal:9011"
         }
       }
     }
