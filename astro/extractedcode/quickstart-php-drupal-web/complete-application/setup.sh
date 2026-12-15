@@ -12,13 +12,7 @@ echo "Downloading Drupal and its modules..."
 docker compose exec -T drupal composer install --no-interaction
 
 echo "Installing Drupal..."
-docker compose exec -T drupal vendor/bin/drush site:install standard --db-url=mysql://drupal:password@drupaldb:3306/drupaldb --site-name="My Drupal Site" --account-name=admin --account-pass=admin --account-mail=admin@example.com --yes
-
-echo "Setting Olivero as the default theme..."
-docker compose exec -T drupal vendor/bin/drush theme:install olivero --yes
-docker compose exec -T drupal vendor/bin/drush config:set system.theme default olivero --yes
-docker compose exec -T drupal vendor/bin/drush theme:install claro --yes
-docker compose exec -T drupal vendor/bin/drush config:set system.theme admin claro --yes
+docker compose exec -T drupal vendor/bin/drush site:install standard --db-url=mysql://drupal:password@drupaldb:3306/drupaldb --site-name="My Drupal Site" --account-name=admin --account-pass=password --account-mail=admin@example.com --yes
 
 echo "Enabling OpenID Connect..."
 docker compose exec -T drupal vendor/bin/drush pm:enable openid_connect --yes
