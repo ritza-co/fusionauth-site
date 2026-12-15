@@ -1,9 +1,9 @@
 {
   "variables": {
-    "allowedOrigin": "http://localhost",
-    "authorizedRedirectURL": "http://localhost/openid-connect/fusionauth",
-    "authorizedOriginURL": "http://localhost",
-    "logoutURL": "http://localhost",
+    "allowedOrigin": "http://localhost:3000",
+    "authorizedRedirectURL": "http://localhost:3000/openid-connect/fusionauth",
+    "authorizedOriginURL": "http://localhost:3000",
+    "logoutURL": "http://localhost:3000",
     "applicationId": "e9fdb985-9173-4e01-9d73-ac2d60d1dc8e",
     "apiKey": "this_really_should_be_a_long_random_alphanumeric_value_but_this_still_works",
     "asymmetricKeyId": "#{UUID()}",
