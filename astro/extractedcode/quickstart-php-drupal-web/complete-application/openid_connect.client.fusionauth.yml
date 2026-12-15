@@ -10,9 +10,9 @@ settings:
   client_secret: super-secret-secret-that-should-be-regenerated-for-production
   iss_allowed_domains: ''
   issuer_url: ''
-  authorization_endpoint: 'http://host.docker.internal:9011/oauth2/authorize'
-  token_endpoint: 'http://host.docker.internal:9011/oauth2/token'
-  userinfo_endpoint: 'http://host.docker.internal:9011/oauth2/userinfo'
+  authorization_endpoint: 'http://localhost:9011/oauth2/authorize'
+  token_endpoint: 'http://fa:9011/oauth2/token'
+  userinfo_endpoint: 'http://fa:9011/oauth2/userinfo'
   end_session_endpoint: ''
   scopes:
     - openid
