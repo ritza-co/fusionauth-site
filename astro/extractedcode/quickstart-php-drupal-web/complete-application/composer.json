@@ -16,13 +16,13 @@
         "drupal/core-project-message": "11.5.0",
         "drupal/core-recommended": "11.5.0",
         "drupal/externalauth": "2.0.15",
-        "drupal/openid_connect": "dev-3.x#b3f27fc17a382546dee4aa7719b9bf254da6141d6",
+        "drupal/openid_connect": "3.0.0-alpha11",
         "drush/drush": "13.8.1"
     },
     "conflict": {
         "drupal/drupal": "*"
     },
-    "minimum-stability": "stable",
+    "minimum-stability": "alpha",
     "prefer-stable": true,
     "config": {
         "allow-plugins": {

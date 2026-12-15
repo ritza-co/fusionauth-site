@@ -14,6 +14,9 @@ docker compose cp ./complete-application/content.php drupal:/opt/drupal/content.
 docker compose cp ./complete-application/openid_connect.client.fusionauth.yml drupal:/opt/drupal/
 docker compose cp ./complete-application/openid_connect.settings.yml drupal:/opt/drupal/
 
+echo "Removing any stale lock file..."
+docker compose exec -T drupal rm -f /opt/drupal/composer.lock
+
 echo "Downloading Drupal and its modules..."
 docker compose exec -T -e COMPOSER_PROCESS_TIMEOUT=1200 drupal composer install --no-interaction
 
