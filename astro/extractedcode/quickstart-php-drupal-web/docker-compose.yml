@@ -47,7 +47,7 @@ services:
 
 ## DRUPAL ####################
   drupaldb:
-    image: mysql:9.7
+    image: mysql:9.7.4.1
     container_name: drupalDb
     platform: linux/amd64
     networks:
@@ -63,7 +63,7 @@ services:
       - drupaldb:/var/lib/mysql
 
   drupal:
-    image: drupal:11.5-php8.5-apache-trixie
+    image: drupal:11.5.0-php8.5-apache-trixie
     container_name: drupal
     platform: linux/amd64
     depends_on:
@@ -76,7 +76,7 @@ services:
     extra_hosts:
       - host.docker.internal:host-gateway
     volumes:
-      - ./complete-application:/opt/drupal:cached
+      - drupal:/opt/drupal
 
 networks:
   db_net:
@@ -88,3 +88,4 @@ volumes:
   db_data:
   fusionauth_config:
   drupaldb:
+  drupal:

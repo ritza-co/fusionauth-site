@@ -11,12 +11,13 @@
         }
     ],
     "require": {
-        "composer/installers": "^2.0",
-        "drupal/core-composer-scaffold": "^11",
-        "drupal/core-project-message": "^11",
-        "drupal/core-recommended": "^11",
-        "drupal/openid_connect": "3.x-dev@dev",
-        "drush/drush": "^13"
+        "composer/installers": "2.4.0",
+        "drupal/core-composer-scaffold": "11.5.0",
+        "drupal/core-project-message": "11.5.0",
+        "drupal/core-recommended": "11.5.0",
+        "drupal/externalauth": "2.0.15",
+        "drupal/openid_connect": "dev-3.x#b3f27fc17a382546dee4aa7719b9bf254da6141d6",
+        "drush/drush": "13.8.1"
     },
     "conflict": {
         "drupal/drupal": "*"
@@ -64,7 +65,28 @@
                 "type:drupal-custom-profile"
             ],
             "web/themes/custom/{$name}": [
-                "type:drupal-custom-theme"
+                "type:drupal-theme"
+            ]
+        },
+        "drupal-core-project-message": {
+            "include-keys": [
+                "homepage",
+                "support"
+            ],
+            "post-create-project-cmd-message": [
+                "<bg=blue;fg=white>                                                         </>",
+                "<bg=blue;fg=white>  Congratulations, you’ve installed the Drupal codebase  </>",
+                "<bg=blue;fg=white>  from the drupal/recommended-project template!          </>",
+                "",
+                "<bg=yellow;fg=black>Next steps</>:",
+                "  * Install the site: https://www.drupal.org/docs/installing-drupal",
+                "  * Read the user guide: https://www.drupal.org/docs/user_guide/en/index.html",
+                "  * Get support with the Drupal community:",
+                "      https://www.drupal.org/support",
+                "  * Get involved with the Drupal community:",
+                "      https://www.drupal.org/getting-involved",
+                "  * Remove the plugin that prints this message:",
+                "      composer remove drupal/core-project-message"
             ]
         }
     }

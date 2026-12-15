@@ -25,11 +25,6 @@ site/docs/v1/tech/releases.xml
 .bundle
 vendor
 
-# Drupal quickstart build output (created by setup.sh inside the container)
-astro/extractedcode/quickstart-php-drupal-web/complete-application/vendor/
-astro/extractedcode/quickstart-php-drupal-web/complete-application/web/
-astro/extractedcode/quickstart-php-drupal-web/complete-application/composer.lock
-
 # VS Code
 .vscode/
 *.code-workspace
